@@ -1,0 +1,217 @@
+/* motion.css - 鼠标动效 */
+
+/* 移入学生姓名：底色淡入浅蓝，左侧 3px 蓝线从中心展开 */
+.student-add {
+  position: relative;
+  transition: background 140ms var(--easing);
+}
+
+.student-add::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  background: var(--btn-blue);
+  transform: translateY(-50%);
+  transition: height 140ms var(--easing);
+}
+
+@media(hover:hover) and (pointer:fine){.student-add:hover {
+  background: rgba(0, 91, 197, 0.08);
+}}
+
+@media(hover:hover) and (pointer:fine){.student-add:hover::before {
+  height: 60%;
+}}
+
+/* 分数旁淡入 +1 提示 */
+.student-add::after {
+  content: '+1';
+  position: absolute;
+  right: 8px;
+  font-size: 14px;
+  color: var(--hover-add);
+  opacity: 0;
+  transition: opacity 140ms var(--easing);
+  pointer-events: none;
+}
+
+@media(hover:hover) and (pointer:fine){.student-add:hover::after {
+  opacity: 1;
+}}
+
+/* 移入减号：右侧操作区淡入浅红 */
+.student-sub {
+  position: relative;
+  transition: color 120ms var(--easing);
+}
+
+@media(hover:hover) and (pointer:fine){.student-sub:hover {
+  color: var(--hover-sub);
+}}
+
+.student-row.on-leave .student-add::after {
+  opacity: 0;
+}
+
+/* 移入组加分：按钮底色由左向右扫入深蓝 */
+.group-add-btn {
+  position: relative;
+  overflow: hidden;
+  transition: color 160ms var(--easing);
+}
+
+.group-add-btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 100%;
+  background: var(--group-btn);
+  transition: width 160ms var(--easing);
+  z-index: -1;
+}
+
+@media(hover:hover) and (pointer:fine){.group-add-btn:hover::before {
+  width: 100%;
+}}
+
+@media(hover:hover) and (pointer:fine){.group-add-btn:hover {
+  color: #fff;
+}}
+
+.group-add-btn span,
+.group-add-btn {
+  position: relative;
+  z-index: 1;
+}
+
+/* 移入顶部工具：底部青色细线 */
+.tool-btn {
+  position: relative;
+  transition: border-color 180ms var(--easing);
+}
+
+.tool-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 0;
+  height: 2px;
+  background: var(--btn-blue);
+  transition: width 180ms var(--easing);
+}
+
+@media(hover:hover) and (pointer:fine){.tool-btn:hover::after {
+  width: 100%;
+}}
+
+/* 移入点名键：箭头右移 6px */
+.draw-btn {
+  position: relative;
+  transition: transform 180ms var(--easing), background 180ms var(--easing);
+}
+
+@media(hover:hover) and (pointer:fine){.draw-btn:hover {
+  transform: none;
+  background: #006fd6;
+}}
+
+.draw-btn:active {
+  transform: translateY(1px);
+}
+
+/* 计分与撤销：数字短距竖向切换 */
+.student-score {
+  transition: transform 180ms var(--easing);
+}
+
+@keyframes scoreFlash {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+  100% { transform: translateY(0); }
+}
+
+.student-score.flash {
+  animation: scoreFlash 180ms var(--easing);
+}
+
+/* 变化量上浮淡出 */
+@keyframes deltaFloat {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-12px); }
+}
+
+.delta-float {
+  position: absolute;
+  font-size: 14px;
+  font-weight: bold;
+  animation: deltaFloat 520ms var(--easing) forwards;
+  pointer-events: none;
+}
+
+/* 工具面板淡入 */
+.panel {
+  animation: panelIn 200ms var(--easing);
+}
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* 面板遮罩淡入 */
+.panel-overlay {
+  animation: overlayIn 200ms var(--easing);
+}
+
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 撤销按钮 */
+.bottom-undo-btn {
+  transition: border-color 180ms var(--easing), color 180ms var(--easing);
+}
+
+/* 点名动画期间锁定所有操作 */
+#app[data-locked] button {
+  pointer-events: none;
+}
+
+/* 点名动画元素样式（深色面板上的轮换姓名） */
+.draw-anim {
+  position: absolute;
+  inset: 0;
+  background: var(--draw-panel);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  font-weight: bold;
+  color: #fff;
+  animation: drawNameIn 137ms var(--easing);
+}
+
+.draw-panel {
+  position: relative;
+}
+
+@keyframes drawNameIn {
+  from { opacity: 0.4; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 减少动效 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

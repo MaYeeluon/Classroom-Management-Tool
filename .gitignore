@@ -1,0 +1,11 @@
+node_modules/
+private/
+screenshots/
+test-results/
+playwright-report/
+backup_*.json
+*.local.json
+.env*
+*.log
+.DS_Store
+Thumbs.db

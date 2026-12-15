@@ -1,0 +1,218 @@
+/* responsive.css - 响应式布局 */
+
+/* 1440 以上：保持 4 列，右栏宽 352-440 */
+@media (min-width: 1440px) {
+  .roster-area {
+    width: 960px;
+    grid-template-columns: repeat(4, 222px);
+    gap: 24px;
+  }
+  .right-panel {
+    width: 352px;
+  }
+  .main-area {
+    max-width: 1728px;
+    margin: 0 auto;
+  }
+}
+
+/* 1280-1439：右栏宽 320，外边距 16，名单 4 列或 3 列 */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .main-area {
+    padding: 20px 16px;
+    gap: 16px;
+  }
+  .roster-area {
+    width: auto;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .right-panel {
+    width: 320px;
+  }
+}
+
+/* 1024-1279：名单 3 列，右栏宽 300 */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .main-area {
+    padding: 16px 24px;
+    gap: 16px;
+  }
+  .roster-area {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .right-panel {
+    width: 300px;
+  }
+  /* 高度低于 800 时收起今日课堂详情 */
+  @media (max-height: 800px) {
+    .today-panel {
+      height: auto;
+      max-height: 120px;
+    }
+    .today-leave,
+    .today-next {
+      display: none;
+    }
+  }
+}
+
+/* 小于 1024：紧凑点名栏置顶，名单在下方 */
+@media (max-width: 1023px) {
+  .main-area {
+    flex-direction: column;
+    padding: 12px;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  /* 点名区置顶 */
+  .right-panel {
+    order: -1;
+    width: 100%;
+    flex-direction: row;
+    gap: 12px;
+  }
+
+  .draw-panel {
+    height: 200px;
+    flex-shrink: 0;
+    width: 50%;
+  }
+
+  .today-panel {
+    height: auto;
+    flex: 1;
+    width: 50%;
+  }
+
+  .roster-area {
+    width: 100%;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  /* 宽度达到 520 时排 2 列，否则 1 列 */
+  @media (max-width: 520px) {
+    .roster-area {
+      grid-template-columns: 1fr;
+    }
+    .right-panel {
+      flex-direction: column;
+    }
+    .draw-panel,
+    .today-panel {
+      width: 100%;
+    }
+  }
+
+  .topbar {
+    padding: 0 12px;
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .topbar-left {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .topbar-right {
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .tool-btn {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+
+  .bottom-bar {
+    padding: 0 12px;
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}
+
+/* 大屏优化 */
+@media (min-width: 1920px) {
+  .roster-area {
+    width: 1200px;
+    grid-template-columns: repeat(4, 280px);
+    gap: 28px;
+  }
+  .right-panel {
+    width: 440px;
+  }
+  .draw-name {
+    font-size: 72px;
+  }
+}
+
+/* 1366x768 适配 */
+@media (min-width: 1366px) and (max-width: 1439px) and (max-height: 800px) {
+  .topbar {
+    height: 64px;
+  }
+  .main-area {
+    padding: 16px;
+  }
+  .draw-panel {
+    height: 360px;
+  }
+  .today-panel {
+    height: 200px;
+  }
+}
+
+/* 触屏优化：增大触控目标 */
+@media (hover: none) {
+  .student-add,
+  .student-sub,
+  .group-add-btn,
+  .draw-btn,
+  .tool-btn {
+    min-height: 48px;
+  }
+}
+.notice,.recovery{padding:18px 24px;border:1px solid #cfdae3;background:white;color:#102440;box-shadow:0 6px 22px #051c2c22}
+.notice{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:110}
+.recovery{margin:auto;max-width:min(460px,95vw)}.recovery::backdrop{background:#051c2c66}.recovery button{margin:14px 10px 0 0;padding:12px;background:#005bc5;color:white;border:none;cursor:pointer}
+.panel-btn,.panel-tab,.panel-close,.backup-btn,.bottom-undo-btn,.tool-btn{min-height:44px;min-width:44px}
+.tool-btn,.bottom-undo-btn{border:0}.tool-btn:first-child{color:#0056c7}
+.main-area{width:100%;min-height:0}.roster-area{padding:0;flex:1;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:28px}
+.group-card{background:white;padding-bottom:9px;min-width:0}.group-header{height:55px;margin:0 14px 4px;padding:0}
+.group-score,.student-score{font-weight:400}.group-score{font-size:15px}.group-score:after{content:" 分"}
+.student-row{border:0}.student-row.drawn{border:0;box-shadow:inset 3px 0 #005bc5}.student-add{padding:0 0 0 16px;min-width:0}.student-name{overflow-wrap:anywhere}.student-row.on-leave{opacity:1;color:#475e79}.student-row.on-leave button{opacity:1;color:#475e79}.on-leave .student-sub,.on-leave .student-score{display:none}.leave-tag{margin-right:14px}
+.draw-panel{align-items:stretch;justify-content:space-between;overflow:auto;gap:10px}
+.draw-heading{display:flex;justify-content:space-between;font-weight:bold;font-size:18px}.draw-heading span{font-size:15px;color:#bcd9ed;font-weight:400}
+.draw-result{text-align:left;margin:0}.draw-group,.draw-score{display:inline-block;font-size:17px;margin:0 15px 0 0}.draw-actions{margin:24px 0 0;flex-direction:row-reverse}.draw-action-btn{flex:1;border-color:#8293a3}.draw-action-btn.add{background:white;color:#051c2c}.draw-action-btn.add:hover{color:white}
+.draw-btn{width:100%;text-align:left;min-height:60px;padding:0 20px}.draw-name{overflow-wrap:anywhere}.draw-candidates,.draw-prepare{margin:0}
+.today-title{border:0;background:none;cursor:pointer;color:#102440;font-size:18px}.today-subject,.today-leave{cursor:pointer}.today-leave,.today-current{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.today-title,.today-current,.today-next,.today-leave{margin:0;padding:0;min-height:44px;border:none}.today-progress{width:100%;height:3px;background:linear-gradient(to right,#005bc5 var(--p),#dae3ea var(--p));font-size:0}
+.today-panel{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:16px 28px}.today-next-subject{margin-left:auto}
+.bottom-bar{background:transparent}.bottom-status{overflow-wrap:anywhere}
+@media(min-width:1024px) and (max-width:1279px){.topbar{padding:0 16px}.tool-btn{padding:6px}.roster-area{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.draw-panel{padding:22px}}
+@media(min-width:1024px) and (max-height:850px){.right-panel{gap:12px;overflow:auto}.draw-panel{height:auto;min-height:320px;flex-shrink:0;padding:20px}.today-panel{height:auto;min-height:160px;padding:8px 20px}.today-leave,.today-next{display:flex}.draw-name{font-size:38px}.draw-actions{margin-top:8px}}
+@media(max-width:1023px){.roster-area{flex:none;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr))}.draw-panel,.today-panel{height:auto;min-height:204px;padding:14px}.draw-name{font-size:30px}.draw-actions{margin-top:8px}.draw-btn{min-height:46px}.draw-action-btn{padding:4px}.topbar-left{font-size:14px}.class-name{font-size:18px}.bottom-bar{min-height:52px;flex-shrink:0}.bottom-undo-text{font-size:13px}.right-panel{flex-shrink:0}}
+@media(max-width:519px){.roster-area{grid-template-columns:1fr}.tool-btn{padding:3px 5px}.today-panel{min-height:auto}.today-next,.today-current{display:none}.bottom-undo-btn{padding:4px}.topbar-right{gap:0}}
+@media(max-height:550px){body{overflow:auto}#app{height:auto}.main-area{overflow:visible}.roster-area{overflow:visible}}
+
+.today-title{text-align:left;width:100%}.draw-btn::after{content:'→';float:right;transition:transform 180ms}
+.group-add-btn{isolation:isolate}.student-add{overflow:visible}.student-add::after{right:0;background:white}
+@media(hover:hover) and (pointer:fine){.draw-btn:hover::after{transform:translateX(6px)}.student-sub:not(:disabled):hover{background:#ffedf0}.student-add:disabled:hover:before{display:none}}
+.draw-name{font-size:clamp(30px,3.9vw,60px)}.draw-name,.student-name{overflow-wrap:anywhere}
+@media(max-width:1279px){.draw-name{font-size:32px}}
+.draw-result:has(.draw-name.long) .draw-name{font-size:30px}
+@media(min-width:1440px){.topbar-right{gap:32px}.topbar-left{gap:32px}.draw-action-btn{min-height:54px}.draw-btn{min-height:72px}}

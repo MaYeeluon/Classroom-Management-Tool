@@ -1,0 +1,3210 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班级管理平台</title>
+<style>
+/* base.css - 基础变量与重置 */
+:root {
+  --page-bg: #F3F6F9;
+  --panel-bg: #FFFFFF;
+  --top-line: #051C2C;
+  --draw-panel: #051C2C;
+  --text-primary: #102440;
+  --text-secondary: #475E79;
+  --divider: #DAE3EA;
+  --btn-blue: #005BC5;
+  --group-btn: #0056C7;
+  --hover-add: #006949;
+  --hover-sub: #B92741;
+  --drawn-bg: #E6F2FF;
+  --easing: cubic-bezier(.22, 1, .36, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--page-bg);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 焦点轮廓 */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--btn-blue);
+  outline-offset: 2px;
+}
+
+/* 禁用样式 */
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 面板遮罩 */
+.panel-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(5, 28, 44, 0.3);
+  z-index: 100;
+}
+
+.panel-container {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.panel-container:not(:empty) {
+  pointer-events: auto;
+}
+
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  width: 90%;
+  max-height: 85vh;
+}
+
+.schedule-panel {
+  max-width: 960px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.panel-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--text-primary);
+}
+
+.panel-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  line-height: 1;
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 24px;
+}
+
+.panel-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--divider);
+}
+
+.panel-btn {
+  padding: 10px 24px;
+  font-size: 16px;
+  border: 1px solid var(--divider);
+  background: var(--panel-bg);
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.panel-btn.save {
+  background: var(--btn-blue);
+  color: #fff;
+  border-color: var(--btn-blue);
+}
+
+.panel-btn.cancel {
+  background: var(--panel-bg);
+}
+
+/* 请假面板 */
+.leave-group {
+  margin-bottom: 16px;
+}
+
+.leave-group-name {
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.leave-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  cursor: pointer;
+  font-size: 17px;
+}
+
+.leave-item input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.leave-item.checked {
+  color: var(--text-secondary);
+}
+
+/* 课表面板 */
+.panel-tabs {
+  display: flex;
+  gap: 0;
+}
+
+.panel-tab {
+  padding: 8px 20px;
+  font-size: 16px;
+  border: 1px solid var(--divider);
+  border-bottom: none;
+  background: var(--page-bg);
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.panel-tab.active {
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  font-weight: bold;
+}
+
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.schedule-table th,
+.schedule-table td {
+  border: 1px solid var(--divider);
+  padding: 8px 12px;
+  text-align: center;
+}
+
+.schedule-table th {
+  background: var(--page-bg);
+  font-weight: bold;
+  color: var(--text-secondary);
+}
+
+.schedule-table td.sch-label {
+  font-weight: bold;
+  color: var(--text-primary);
+}
+
+.schedule-table td.sch-cell.today {
+  background: var(--drawn-bg);
+  font-weight: bold;
+}
+
+/* 备份面板 */
+.backup-section {
+  margin-bottom: 20px;
+}
+
+.backup-section-title {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+
+.backup-btn {
+  padding: 10px 20px;
+  font-size: 16px;
+  background: var(--btn-blue);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+.backup-btn.confirm {
+  background: var(--hover-sub);
+}
+
+.backup-info {
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--page-bg);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.backup-confirm {
+  margin-top: 12px;
+}
+
+.backup-confirm p {
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+
+.backup-error {
+  color: var(--hover-sub);
+  font-size: 15px;
+  padding: 8px;
+}
+
+/* 致命错误 */
+.fatal-error {
+  padding: 40px;
+  text-align: center;
+  color: var(--hover-sub);
+  font-size: 18px;
+}
+
+/* layout.css - 课堂首页布局 */
+
+/* 顶部工具栏 */
+.topbar {
+  height: 80px;
+  background: var(--panel-bg);
+  border-top: 4px solid var(--top-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 48px;
+  flex-shrink: 0;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: baseline;
+  gap: 16px;
+}
+
+.class-name {
+  font-size: 22px;
+  font-weight: bold;
+  color: var(--text-primary);
+}
+
+.device-date {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.student-count {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tool-btn {
+  padding: 8px 16px;
+  font-size: 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--divider);
+  color: var(--text-primary);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media(hover:hover) and (pointer:fine){.tool-btn:hover {
+  border-color: var(--btn-blue);
+}}
+
+/* 主区 */
+.main-area {
+  flex: 1;
+  display: flex;
+  gap: 32px;
+  padding: 28px 48px;
+  overflow: hidden;
+}
+
+/* 左侧名单区 */
+.roster-area {
+  width: 960px;
+  display: grid;
+  grid-template-columns: repeat(4, 222px);
+  gap: 24px;
+  align-content: start;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 8px;
+}
+
+.empty-roster {
+  grid-column: 1 / -1;
+  padding: 40px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 18px;
+}
+
+/* 小组卡片 */
+.group-card {
+  display: flex;
+  flex-direction: column;
+}
+
+.group-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--divider);
+  min-height: 44px;
+}
+
+.group-name {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--text-primary);
+  flex: 1;
+}
+
+.group-score {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  min-width: 32px;
+  text-align: right;
+}
+
+.group-add-btn {
+  padding: 4px 12px;
+  font-size: 16px;
+  background: transparent;
+  border: none;
+  color: var(--group-btn);
+  cursor: pointer;
+  min-width: 44px;
+  min-height: 44px;
+  font-weight: bold;
+}
+
+@media(hover:hover) and (pointer:fine){.group-add-btn:hover {
+  background: var(--group-btn);
+  color: #fff;
+}}
+
+/* 学生行 */
+.student-row {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 1px solid transparent;
+}
+
+.student-row.on-leave {
+  opacity: 0.5;
+}
+
+.student-row.drawn {
+  background: var(--drawn-bg);
+  border-left: 3px solid var(--btn-blue);
+}
+
+.student-add {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  padding: 8px 4px;
+  min-height: 44px;
+  font-size: 17px;
+  color: var(--text-primary);
+}
+
+.student-name {
+  flex: 1;
+  text-align: left;
+}
+
+.leave-tag {
+  font-size: 13px;
+  color: var(--text-secondary);
+  background: var(--divider);
+  padding: 2px 6px;
+}
+
+.student-score {
+  font-size: 17px;
+  font-weight: bold;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  min-width: 40px;
+  text-align: right;
+  padding: 0 8px;
+}
+
+.student-sub {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+@media(hover:hover) and (pointer:fine){.student-sub:hover {
+  color: var(--hover-sub);
+}}
+
+/* 右侧栏 */
+.right-panel {
+  width: 352px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  flex-shrink: 0;
+}
+
+/* 点名区 */
+.draw-panel {
+  height: 416px;
+  background: var(--draw-panel);
+  color: #fff;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.draw-prepare {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 12px;
+}
+
+.draw-candidates {
+  font-size: 16px;
+  color: rgba(255,255,255,0.7);
+  margin-bottom: 24px;
+}
+
+.draw-result {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.draw-name {
+  font-size: 56px;
+  font-weight: bold;
+  margin-bottom: 8px;
+  line-height: 1.2;
+}
+
+.draw-group {
+  font-size: 18px;
+  color: rgba(255,255,255,0.7);
+  margin-bottom: 4px;
+}
+
+.draw-score {
+  font-size: 20px;
+  color: rgba(255,255,255,0.9);
+  margin-bottom: 16px;
+}
+
+.draw-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.draw-action-btn {
+  padding: 10px 28px;
+  font-size: 18px;
+  border: 1px solid rgba(255,255,255,0.3);
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  min-width: 60px;
+  min-height: 44px;
+}
+
+@media(hover:hover) and (pointer:fine){.draw-action-btn.add:hover {
+  background: var(--hover-add);
+  border-color: var(--hover-add);
+}}
+
+@media(hover:hover) and (pointer:fine){.draw-action-btn.sub:hover {
+  background: var(--hover-sub);
+  border-color: var(--hover-sub);
+}}
+
+.draw-btn {
+  padding: 12px 32px;
+  font-size: 18px;
+  background: var(--btn-blue);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+  min-height: 44px;
+}
+
+@media(hover:hover) and (pointer:fine){.draw-btn:hover {
+  background: #006fd6;
+}}
+
+.draw-empty {
+  font-size: 20px;
+  color: rgba(255,255,255,0.7);
+  margin-bottom: 16px;
+}
+
+.draw-status-msg {
+  font-size: 16px;
+  color: rgba(255,255,255,0.5);
+  margin-bottom: 16px;
+}
+
+/* 今日课堂 */
+.today-panel {
+  height: 248px;
+  background: var(--panel-bg);
+  padding: 24px 32px;
+  overflow-y: auto;
+}
+
+.today-title {
+  font-size: 18px;
+  font-weight: bold;
+  margin-bottom: 12px;
+  color: var(--text-primary);
+}
+
+.today-current {
+  margin-bottom: 12px;
+}
+
+.today-subject {
+  font-size: 22px;
+  font-weight: bold;
+  color: var(--text-primary);
+}
+
+.today-period {
+  font-size: 15px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.today-progress {
+  font-size: 15px;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.today-next {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--divider);
+}
+
+.today-next-label {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+.today-next-subject {
+  font-size: 17px;
+  font-weight: bold;
+  color: var(--text-primary);
+}
+
+.today-next-time {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.today-no-class,
+.today-ended,
+.today-break {
+  font-size: 18px;
+  color: var(--text-secondary);
+  padding: 12px 0;
+}
+
+.today-leave {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--divider);
+}
+
+.today-leave-title {
+  font-size: 15px;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+}
+
+.today-leave-empty {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.today-leave-names {
+  font-size: 16px;
+  color: var(--text-primary);
+}
+
+.today-leave-expand {
+  background: none;
+  border: none;
+  color: var(--btn-blue);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 4px 0;
+  text-decoration: underline;
+}
+
+/* 底部操作栏 */
+.bottom-bar {
+  height: 68px;
+  background: var(--panel-bg);
+  border-top: 1px solid var(--divider);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 48px;
+  flex-shrink: 0;
+}
+
+.bottom-undo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.bottom-undo-text {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.bottom-undo-btn {
+  padding: 8px 20px;
+  font-size: 16px;
+  background: var(--panel-bg);
+  border: 1px solid var(--divider);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+@media(hover:hover) and (pointer:fine){.bottom-undo-btn:hover {
+  border-color: var(--hover-sub);
+  color: var(--hover-sub);
+}}
+
+.bottom-idle {
+  font-size: 15px;
+  color: var(--text-secondary);
+}
+
+.bottom-status {
+  font-size: 14px;
+  color: var(--text-secondary);
+}
+
+/* motion.css - 鼠标动效 */
+
+/* 移入学生姓名：底色淡入浅蓝，左侧 3px 蓝线从中心展开 */
+.student-add {
+  position: relative;
+  transition: background 140ms var(--easing);
+}
+
+.student-add::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: 3px;
+  height: 0;
+  background: var(--btn-blue);
+  transform: translateY(-50%);
+  transition: height 140ms var(--easing);
+}
+
+@media(hover:hover) and (pointer:fine){.student-add:hover {
+  background: rgba(0, 91, 197, 0.08);
+}}
+
+@media(hover:hover) and (pointer:fine){.student-add:hover::before {
+  height: 60%;
+}}
+
+/* 分数旁淡入 +1 提示 */
+.student-add::after {
+  content: '+1';
+  position: absolute;
+  right: 8px;
+  font-size: 14px;
+  color: var(--hover-add);
+  opacity: 0;
+  transition: opacity 140ms var(--easing);
+  pointer-events: none;
+}
+
+@media(hover:hover) and (pointer:fine){.student-add:hover::after {
+  opacity: 1;
+}}
+
+/* 移入减号：右侧操作区淡入浅红 */
+.student-sub {
+  position: relative;
+  transition: color 120ms var(--easing);
+}
+
+@media(hover:hover) and (pointer:fine){.student-sub:hover {
+  color: var(--hover-sub);
+}}
+
+.student-row.on-leave .student-add::after {
+  opacity: 0;
+}
+
+/* 移入组加分：按钮底色由左向右扫入深蓝 */
+.group-add-btn {
+  position: relative;
+  overflow: hidden;
+  transition: color 160ms var(--easing);
+}
+
+.group-add-btn::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 100%;
+  background: var(--group-btn);
+  transition: width 160ms var(--easing);
+  z-index: -1;
+}
+
+@media(hover:hover) and (pointer:fine){.group-add-btn:hover::before {
+  width: 100%;
+}}
+
+@media(hover:hover) and (pointer:fine){.group-add-btn:hover {
+  color: #fff;
+}}
+
+.group-add-btn span,
+.group-add-btn {
+  position: relative;
+  z-index: 1;
+}
+
+/* 移入顶部工具：底部青色细线 */
+.tool-btn {
+  position: relative;
+  transition: border-color 180ms var(--easing);
+}
+
+.tool-btn::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  width: 0;
+  height: 2px;
+  background: var(--btn-blue);
+  transition: width 180ms var(--easing);
+}
+
+@media(hover:hover) and (pointer:fine){.tool-btn:hover::after {
+  width: 100%;
+}}
+
+/* 移入点名键：箭头右移 6px */
+.draw-btn {
+  position: relative;
+  transition: transform 180ms var(--easing), background 180ms var(--easing);
+}
+
+@media(hover:hover) and (pointer:fine){.draw-btn:hover {
+  transform: none;
+  background: #006fd6;
+}}
+
+.draw-btn:active {
+  transform: translateY(1px);
+}
+
+/* 计分与撤销：数字短距竖向切换 */
+.student-score {
+  transition: transform 180ms var(--easing);
+}
+
+@keyframes scoreFlash {
+  0% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+  100% { transform: translateY(0); }
+}
+
+.student-score.flash {
+  animation: scoreFlash 180ms var(--easing);
+}
+
+/* 变化量上浮淡出 */
+@keyframes deltaFloat {
+  0% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-12px); }
+}
+
+.delta-float {
+  position: absolute;
+  font-size: 14px;
+  font-weight: bold;
+  animation: deltaFloat 520ms var(--easing) forwards;
+  pointer-events: none;
+}
+
+/* 工具面板淡入 */
+.panel {
+  animation: panelIn 200ms var(--easing);
+}
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateX(18px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* 面板遮罩淡入 */
+.panel-overlay {
+  animation: overlayIn 200ms var(--easing);
+}
+
+@keyframes overlayIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 撤销按钮 */
+.bottom-undo-btn {
+  transition: border-color 180ms var(--easing), color 180ms var(--easing);
+}
+
+/* 点名动画期间锁定所有操作 */
+#app[data-locked] button {
+  pointer-events: none;
+}
+
+/* 点名动画元素样式（深色面板上的轮换姓名） */
+.draw-anim {
+  position: absolute;
+  inset: 0;
+  background: var(--draw-panel);
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 56px;
+  font-weight: bold;
+  color: #fff;
+  animation: drawNameIn 137ms var(--easing);
+}
+
+.draw-panel {
+  position: relative;
+}
+
+@keyframes drawNameIn {
+  from { opacity: 0.4; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* 减少动效 */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* responsive.css - 响应式布局 */
+
+/* 1440 以上：保持 4 列，右栏宽 352-440 */
+@media (min-width: 1440px) {
+  .roster-area {
+    width: 960px;
+    grid-template-columns: repeat(4, 222px);
+    gap: 24px;
+  }
+  .right-panel {
+    width: 352px;
+  }
+  .main-area {
+    max-width: 1728px;
+    margin: 0 auto;
+  }
+}
+
+/* 1280-1439：右栏宽 320，外边距 16，名单 4 列或 3 列 */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  .main-area {
+    padding: 20px 16px;
+    gap: 16px;
+  }
+  .roster-area {
+    width: auto;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+  }
+  .right-panel {
+    width: 320px;
+  }
+}
+
+/* 1024-1279：名单 3 列，右栏宽 300 */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .main-area {
+    padding: 16px 24px;
+    gap: 16px;
+  }
+  .roster-area {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .right-panel {
+    width: 300px;
+  }
+  /* 高度低于 800 时收起今日课堂详情 */
+  @media (max-height: 800px) {
+    .today-panel {
+      height: auto;
+      max-height: 120px;
+    }
+    .today-leave,
+    .today-next {
+      display: none;
+    }
+  }
+}
+
+/* 小于 1024：紧凑点名栏置顶，名单在下方 */
+@media (max-width: 1023px) {
+  .main-area {
+    flex-direction: column;
+    padding: 12px;
+    gap: 12px;
+    overflow-y: auto;
+  }
+
+  /* 点名区置顶 */
+  .right-panel {
+    order: -1;
+    width: 100%;
+    flex-direction: row;
+    gap: 12px;
+  }
+
+  .draw-panel {
+    height: 200px;
+    flex-shrink: 0;
+    width: 50%;
+  }
+
+  .today-panel {
+    height: auto;
+    flex: 1;
+    width: 50%;
+  }
+
+  .roster-area {
+    width: 100%;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+
+  /* 宽度达到 520 时排 2 列，否则 1 列 */
+  @media (max-width: 520px) {
+    .roster-area {
+      grid-template-columns: 1fr;
+    }
+    .right-panel {
+      flex-direction: column;
+    }
+    .draw-panel,
+    .today-panel {
+      width: 100%;
+    }
+  }
+
+  .topbar {
+    padding: 0 12px;
+    height: auto;
+    min-height: 64px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+
+  .topbar-left {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .topbar-right {
+    flex-wrap: wrap;
+    gap: 4px;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .tool-btn {
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+
+  .bottom-bar {
+    padding: 0 12px;
+    height: auto;
+    min-height: 52px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+  }
+}
+
+/* 大屏优化 */
+@media (min-width: 1920px) {
+  .roster-area {
+    width: 1200px;
+    grid-template-columns: repeat(4, 280px);
+    gap: 28px;
+  }
+  .right-panel {
+    width: 440px;
+  }
+  .draw-name {
+    font-size: 72px;
+  }
+}
+
+/* 1366x768 适配 */
+@media (min-width: 1366px) and (max-width: 1439px) and (max-height: 800px) {
+  .topbar {
+    height: 64px;
+  }
+  .main-area {
+    padding: 16px;
+  }
+  .draw-panel {
+    height: 360px;
+  }
+  .today-panel {
+    height: 200px;
+  }
+}
+
+/* 触屏优化：增大触控目标 */
+@media (hover: none) {
+  .student-add,
+  .student-sub,
+  .group-add-btn,
+  .draw-btn,
+  .tool-btn {
+    min-height: 48px;
+  }
+}
+.notice,.recovery{padding:18px 24px;border:1px solid #cfdae3;background:white;color:#102440;box-shadow:0 6px 22px #051c2c22}
+.notice{position:fixed;top:10px;left:50%;transform:translateX(-50%);z-index:110}
+.recovery{margin:auto;max-width:min(460px,95vw)}.recovery::backdrop{background:#051c2c66}.recovery button{margin:14px 10px 0 0;padding:12px;background:#005bc5;color:white;border:none;cursor:pointer}
+.panel-btn,.panel-tab,.panel-close,.backup-btn,.bottom-undo-btn,.tool-btn{min-height:44px;min-width:44px}
+.tool-btn,.bottom-undo-btn{border:0}.tool-btn:first-child{color:#0056c7}
+.main-area{width:100%;min-height:0}.roster-area{padding:0;flex:1;min-width:0;grid-template-columns:repeat(4,minmax(0,1fr));row-gap:28px}
+.group-card{background:white;padding-bottom:9px;min-width:0}.group-header{height:55px;margin:0 14px 4px;padding:0}
+.group-score,.student-score{font-weight:400}.group-score{font-size:15px}.group-score:after{content:" 分"}
+.student-row{border:0}.student-row.drawn{border:0;box-shadow:inset 3px 0 #005bc5}.student-add{padding:0 0 0 16px;min-width:0}.student-name{overflow-wrap:anywhere}.student-row.on-leave{opacity:1;color:#475e79}.student-row.on-leave button{opacity:1;color:#475e79}.on-leave .student-sub,.on-leave .student-score{display:none}.leave-tag{margin-right:14px}
+.draw-panel{align-items:stretch;justify-content:space-between;overflow:auto;gap:10px}
+.draw-heading{display:flex;justify-content:space-between;font-weight:bold;font-size:18px}.draw-heading span{font-size:15px;color:#bcd9ed;font-weight:400}
+.draw-result{text-align:left;margin:0}.draw-group,.draw-score{display:inline-block;font-size:17px;margin:0 15px 0 0}.draw-actions{margin:24px 0 0;flex-direction:row-reverse}.draw-action-btn{flex:1;border-color:#8293a3}.draw-action-btn.add{background:white;color:#051c2c}.draw-action-btn.add:hover{color:white}
+.draw-btn{width:100%;text-align:left;min-height:60px;padding:0 20px}.draw-name{overflow-wrap:anywhere}.draw-candidates,.draw-prepare{margin:0}
+.today-title{border:0;background:none;cursor:pointer;color:#102440;font-size:18px}.today-subject,.today-leave{cursor:pointer}.today-leave,.today-current{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.today-title,.today-current,.today-next,.today-leave{margin:0;padding:0;min-height:44px;border:none}.today-progress{width:100%;height:3px;background:linear-gradient(to right,#005bc5 var(--p),#dae3ea var(--p));font-size:0}
+.today-panel{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:16px 28px}.today-next-subject{margin-left:auto}
+.bottom-bar{background:transparent}.bottom-status{overflow-wrap:anywhere}
+@media(min-width:1024px) and (max-width:1279px){.topbar{padding:0 16px}.tool-btn{padding:6px}.roster-area{grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.draw-panel{padding:22px}}
+@media(min-width:1024px) and (max-height:850px){.right-panel{gap:12px;overflow:auto}.draw-panel{height:auto;min-height:320px;flex-shrink:0;padding:20px}.today-panel{height:auto;min-height:160px;padding:8px 20px}.today-leave,.today-next{display:flex}.draw-name{font-size:38px}.draw-actions{margin-top:8px}}
+@media(max-width:1023px){.roster-area{flex:none;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr))}.draw-panel,.today-panel{height:auto;min-height:204px;padding:14px}.draw-name{font-size:30px}.draw-actions{margin-top:8px}.draw-btn{min-height:46px}.draw-action-btn{padding:4px}.topbar-left{font-size:14px}.class-name{font-size:18px}.bottom-bar{min-height:52px;flex-shrink:0}.bottom-undo-text{font-size:13px}.right-panel{flex-shrink:0}}
+@media(max-width:519px){.roster-area{grid-template-columns:1fr}.tool-btn{padding:3px 5px}.today-panel{min-height:auto}.today-next,.today-current{display:none}.bottom-undo-btn{padding:4px}.topbar-right{gap:0}}
+@media(max-height:550px){body{overflow:auto}#app{height:auto}.main-area{overflow:visible}.roster-area{overflow:visible}}
+
+.today-title{text-align:left;width:100%}.draw-btn::after{content:'→';float:right;transition:transform 180ms}
+.group-add-btn{isolation:isolate}.student-add{overflow:visible}.student-add::after{right:0;background:white}
+@media(hover:hover) and (pointer:fine){.draw-btn:hover::after{transform:translateX(6px)}.student-sub:not(:disabled):hover{background:#ffedf0}.student-add:disabled:hover:before{display:none}}
+.draw-name{font-size:clamp(30px,3.9vw,60px)}.draw-name,.student-name{overflow-wrap:anywhere}
+@media(max-width:1279px){.draw-name{font-size:32px}}
+.draw-result:has(.draw-name.long) .draw-name{font-size:30px}
+@media(min-width:1440px){.topbar-right{gap:32px}.topbar-left{gap:32px}.draw-action-btn{min-height:54px}.draw-btn{min-height:72px}}
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+window.__CLASS_DATA__ = {"schemaVersion":1,"classId":"demo48","termId":"2026-autumn","className":"七年级（1）班","groups":[{"id":"g1","name":"第一组"},{"id":"g2","name":"第二组"},{"id":"g3","name":"第三组"},{"id":"g4","name":"第四组"},{"id":"g5","name":"第五组"},{"id":"g6","name":"第六组"},{"id":"g7","name":"第七组"},{"id":"g8","name":"第八组"}],"students":[{"id":"s01","name":"林知夏","groupId":"g1"},{"id":"s02","name":"陈星宇","groupId":"g1"},{"id":"s03","name":"余清禾","groupId":"g1"},{"id":"s04","name":"周子墨","groupId":"g1"},{"id":"s05","name":"郑思齐","groupId":"g1"},{"id":"s06","name":"吴悠","groupId":"g1"},{"id":"s07","name":"沈星河","groupId":"g2"},{"id":"s08","name":"夏安然","groupId":"g2"},{"id":"s09","name":"罗一诺","groupId":"g2"},{"id":"s10","name":"何嘉乐","groupId":"g2"},{"id":"s11","name":"李子涵","groupId":"g2"},{"id":"s12","name":"徐晨","groupId":"g2"},{"id":"s13","name":"林雨","groupId":"g3"},{"id":"s14","name":"苏明远","groupId":"g3"},{"id":"s15","name":"赵小满","groupId":"g3"},{"id":"s16","name":"许言","groupId":"g3"},{"id":"s17","name":"宋可欣","groupId":"g3"},{"id":"s18","name":"宋子航","groupId":"g3"},{"id":"s19","name":"陆嘉树","groupId":"g4"},{"id":"s20","name":"孙一鸣","groupId":"g4"},{"id":"s21","name":"顾清扬","groupId":"g4"},{"id":"s22","name":"方晓彤","groupId":"g4"},{"id":"s23","name":"汪然","groupId":"g4"},{"id":"s24","name":"丁奕","groupId":"g4"},{"id":"s25","name":"李沐阳","groupId":"g5"},{"id":"s26","name":"刘乐","groupId":"g5"},{"id":"s27","name":"陈诗涵","groupId":"g5"},{"id":"s28","name":"唐若溪","groupId":"g5"},{"id":"s29","name":"江辰","groupId":"g5"},{"id":"s30","name":"魏南星","groupId":"g5"},{"id":"s31","name":"宋远","groupId":"g6"},{"id":"s32","name":"叶知秋","groupId":"g6"},{"id":"s33","name":"许安","groupId":"g6"},{"id":"s34","name":"韩思源","groupId":"g6"},{"id":"s35","name":"乔一帆","groupId":"g6"},{"id":"s36","name":"林浅","groupId":"g6"},{"id":"s37","name":"张梓轩","groupId":"g7"},{"id":"s38","name":"程嘉宁","groupId":"g7"},{"id":"s39","name":"余悦","groupId":"g7"},{"id":"s40","name":"傅念初","groupId":"g7"},{"id":"s41","name":"李佳琪","groupId":"g7"},{"id":"s42","name":"王川","groupId":"g7"},{"id":"s43","name":"周乐言","groupId":"g8"},{"id":"s44","name":"孟凡","groupId":"g8"},{"id":"s45","name":"陈时雨","groupId":"g8"},{"id":"s46","name":"蒋可馨","groupId":"g8"},{"id":"s47","name":"苏宁","groupId":"g8"},{"id":"s48","name":"陈星宇","groupId":"g8"}],"periods":[{"id":"p1","label":"第1节","start":"08:00","end":"08:40"},{"id":"p2","label":"第2节","start":"08:50","end":"09:30"},{"id":"p3","label":"第3节","start":"10:00","end":"10:40"},{"id":"p4","label":"第4节","start":"10:50","end":"11:30"},{"id":"p5","label":"第5节","start":"14:00","end":"14:40"},{"id":"p6","label":"第6节","start":"14:50","end":"15:30"}],"week":{"1":["数学","历史","体育","英语","语文","班会"],"2":["语文","英语","数学","地理","体育","音乐"],"3":["英语","数学","语文","体育","美术","科学"],"4":["语文","数学","英语","地理","音乐","历史"],"5":["数学","英语","语文","美术","体育","自习"]}};
+</script>
+<script>
+// src/domain/roster.js - 名单校验与分组
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 校验班级数据，返回 {ok, errors, data}
+  function validateClassData(data) {
+    const errors = [];
+    for(const id of [data?.classId,data?.termId,...['groups','students','periods'].flatMap(k=>Array.isArray(data?.[k])?data[k].map(o=>o?.id):[])])
+      if(typeof id!=='string'||id in Object.prototype||id==='prototype'||id==='__ungrouped__')return {ok:false,errors:['编号缺失或为保留字']};
+    if (!data || typeof data !== 'object') {
+      return { ok: false, errors: ['数据无效'], data: null };
+    }
+    if (data.schemaVersion !== 1) {
+      errors.push('schemaVersion 必须为 1');
+    }
+    if (!data.classId || !/^[a-zA-Z0-9_-]+$/.test(data.classId)) {
+      errors.push('classId 无效');
+    }
+    if (!data.termId || !/^[a-zA-Z0-9_-]+$/.test(data.termId)) {
+      errors.push('termId 无效');
+    }
+    if (!data.className || typeof data.className !== 'string') {
+      errors.push('className 无效');
+    }
+    if (!Array.isArray(data.groups)) {
+      errors.push('groups 必须为数组');
+    } else {
+      const groupIds = new Set();
+      data.groups.forEach((g, i) => {
+        if (!g.id || !/^[a-zA-Z0-9_-]+$/.test(g.id)) {
+          errors.push('组 ' + i + ' ID 无效');
+        }
+        if (groupIds.has(g.id)) {
+          errors.push('组 ID 重复: ' + g.id);
+        }
+        groupIds.add(g.id);
+        if (!g.name || typeof g.name !== 'string') {
+          errors.push('组 ' + i + ' 名称无效');
+        }
+      });
+    }
+    if (!Array.isArray(data.students)) {
+      errors.push('students 必须为数组');
+    } else {
+      const studentIds = new Set();
+      data.students.forEach((s, i) => {
+        if (!s.id || !/^[a-zA-Z0-9_-]+$/.test(s.id)) {
+          errors.push('学生 ' + i + ' ID 无效');
+        }
+        if (studentIds.has(s.id)) {
+          errors.push('学生 ID 重复: ' + s.id);
+        }
+        studentIds.add(s.id);
+        if (!s.name || typeof s.name !== 'string') {
+          errors.push('学生 ' + i + ' 名称无效');
+        }
+        if (s.groupId !== null && s.groupId !== undefined) {
+          // 组引用校验在 groups 校验后
+        }
+      });
+      // 检查组引用
+      if (data.groups && Array.isArray(data.groups)) {
+        const groupIds = new Set(data.groups.map(g => g.id));
+        data.students.forEach((s, i) => {
+          if (s.groupId !== null && s.groupId !== undefined && !groupIds.has(s.groupId)) {
+            errors.push('学生 ' + i + ' (' + s.id + ') 引用了未知组: ' + s.groupId);
+          }
+        });
+      }
+    }
+    if (!Array.isArray(data.periods)) {
+      errors.push('periods 必须为数组');
+    } else {
+      const periodIds = new Set();
+      data.periods.forEach((p, i) => {
+        if (!p.id || !/^[a-zA-Z0-9_-]+$/.test(p.id)) {
+          errors.push('节次 ' + i + ' ID 无效');
+        }
+        if (periodIds.has(p.id)) {
+          errors.push('节次 ID 重复: ' + p.id);
+        }
+        periodIds.add(p.id);
+        if (!p.label || !/^\d{2}:\d{2}$/.test(p.start) || !/^\d{2}:\d{2}$/.test(p.end)) {
+          errors.push('节次 ' + i + ' 数据无效');
+        }
+      });
+    }
+    if (!data.week || typeof data.week !== 'object') {
+      errors.push('week 必须为对象');
+    } else {
+      for (let k = 1; k <= 5; k++) {
+        if (!Array.isArray(data.week[k])) {
+          errors.push('week[' + k + '] 必须为数组');
+        }
+      }
+    }
+    return { ok: errors.length === 0, errors, data };
+  }
+
+  // 按 groups 顺序构建组，每组包含学生列表
+  function buildGroups(classData) {
+    const groups = classData.groups.map(g => ({
+      id: g.id,
+      name: g.name,
+      students: []
+    }));
+    const groupMap = {};
+    groups.forEach(g => { groupMap[g.id] = g; });
+    // 未分组学生
+    const ungrouped = { id: '__ungrouped__', name: '未分组', students: [] };
+    classData.students.forEach(s => {
+      if (s.groupId && groupMap[s.groupId]) {
+        groupMap[s.groupId].students.push(s);
+      } else {
+        ungrouped.students.push(s);
+      }
+    });
+    if (ungrouped.students.length > 0) {
+      groups.push(ungrouped);
+    }
+    return groups;
+  }
+
+  // 检测重名，返回需要显示识别码的学生 ID 集合
+  function findDuplicateNames(classData) {
+    const nameCount = Object.create(null);
+    classData.students.forEach(s => {
+      nameCount[s.name] = (nameCount[s.name] || 0) + 1;
+    });
+    const dupNames = new Set();
+    for (const name in nameCount) {
+      if (nameCount[name] > 1) dupNames.add(name);
+    }
+    // 返回需要显示识别码的学生
+    const needCode = new Set();
+    classData.students.forEach(s => {
+      if (dupNames.has(s.name)) needCode.add(s.id);
+    });
+    return { dupNames, needCode };
+  }
+
+  // 获取学生显示名（含识别码）
+  function getDisplayName(student, classData, needCodeSet) {
+    if (needCodeSet && needCodeSet.has(student.id)) {
+      // 默认显示 ID 末两位，冲突时延长
+      const id = student.id;
+      let code = id.replace(/^[a-z]+/, '').replace(/^\d+/, m => m).slice(-2);
+      let n=2;
+      while(n<Math.max(...classData.students.map(x=>x.id.length)) && classData.students.some(x=>x.id!==id && x.name===student.name && x.id.slice(-n)===id.slice(-n))) n++;
+      code=id.slice(-n);
+      return student.name + ' [' + code + ']';
+    }
+    return student.name;
+  }
+
+  CA.roster = {
+    validateClassData,
+    buildGroups,
+    findDuplicateNames,
+    getDisplayName
+  };
+})();
+
+;
+// src/domain/score.js - 计分与撤销
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 计分函数：kind='student'|'group', targetId, delta=+1|-1
+  // 返回 { ok, state, undo }
+  function score(state, kind, targetId, delta) {
+    if(![1,-1].includes(delta)||(kind==='student'?state.onLeave.includes(targetId)||!state.roster.some(x=>x.id===targetId):delta<0||!state.groups.some(x=>x.id===targetId)))return {ok:false,error:'无效计分'};
+    // 深拷贝状态
+    const newState = JSON.parse(JSON.stringify(state));
+    const points = newState.points;
+    const groupPoints = newState.groupPoints;
+
+    if (kind === 'student') {
+      const current = points[targetId] || 0;
+      const after = current + delta; if(!Number.isSafeInteger(after))return {ok:false,error:'分数超出范围'};
+      points[targetId] = after;
+      newState.undo = {
+        opId: 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        kind: 'student',
+        targetId: targetId,
+        before: current,
+        after: after,
+        at: new Date().toISOString()
+      };
+    } else if (kind === 'group') {
+      const current = groupPoints[targetId] || 0;
+      const after = current + delta; if(!Number.isSafeInteger(after))return {ok:false,error:'分数超出范围'};
+      groupPoints[targetId] = after;
+      newState.undo = {
+        opId: 'op_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+        kind: 'group',
+        targetId: targetId,
+        before: current,
+        after: after,
+        at: new Date().toISOString()
+      };
+    } else {
+      return { ok: false, error: '未知计分类型' };
+    }
+
+    newState.revision = (newState.revision || 0) + 1;
+    newState.updatedAt = new Date().toISOString();
+
+    return { ok: true, state: newState, undo: newState.undo };
+  }
+
+  // 撤销最近一笔计分
+  function validUndo(state){
+    const u=state.undo;
+    if(!u||!Number.isSafeInteger(u.before)||!Number.isSafeInteger(u.after))return false;
+    return u.kind==='student'?state.roster.some(x=>x.id===u.targetId)&&state.points[u.targetId]===u.after&&Math.abs(u.after-u.before)===1:u.kind==='group'&&state.groups.some(x=>x.id===u.targetId)&&state.groupPoints[u.targetId]===u.after&&u.after===u.before+1&&u.before>=0;
+  }
+  function undo(state) {
+    if (!validUndo(state)) {
+      return { ok: false, error: '没有可撤销的计分' };
+    }
+    const newState = JSON.parse(JSON.stringify(state));
+    const u = newState.undo;
+
+    if (u.kind === 'student') {
+      newState.points[u.targetId] = u.before;
+    } else if (u.kind === 'group') {
+      newState.groupPoints[u.targetId] = u.before;
+    }
+
+    newState.undo = null;
+    newState.revision = (newState.revision || 0) + 1;
+    newState.updatedAt = new Date().toISOString();
+
+    return { ok: true, state: newState };
+  }
+
+  // 300ms 防重键
+  const _lastScore = {};
+  function isDuplicateScore(kind, targetId, delta, now) {
+    const key = kind + ':' + targetId + ':' + (delta > 0 ? 'add' : 'sub');
+    const last = _lastScore[key];
+    if (last && (now - last) < 300) {
+      return true;
+    }
+    _lastScore[key] = now;
+    return false;
+  }
+
+  // 重置防重键（测试用）
+  function resetDuplicateScore() {
+    for (const k in _lastScore) delete _lastScore[k];
+  }
+
+  CA.score = { validUndo,
+    score,
+    undo,
+    isDuplicateScore,
+    resetDuplicateScore
+  };
+})();
+
+;
+// src/domain/draw.js - 随机点名
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 计算候选集合
+  // 候选 = 当前名单 ID - 今日请假 ID - 本轮已抽 ID
+  function getCandidates(state, classData) {
+    const allIds = classData.students.map(s => s.id);
+    const onLeave = new Set(state.onLeave || []);
+    const drawn = new Set(state.drawn || []);
+    return allIds.filter(id => !onLeave.has(id) && !drawn.has(id));
+  }
+
+  // 抽取一人
+  // randomFn: 返回 [0,1) 的随机数函数
+  function draw(state, classData, randomFn) {
+    const candidates = getCandidates(state, classData);
+    if (candidates.length === 0) {
+      return { ok: false, error: '无候选人', candidates };
+    }
+    const idx = Math.floor(randomFn() * candidates.length);
+    const selectedId = candidates[idx];
+    const newState = JSON.parse(JSON.stringify(state));
+    newState.drawn = (newState.drawn || []).concat([selectedId]);
+    newState.lastDraw = selectedId;
+    newState.revision = (newState.revision || 0) + 1;
+    newState.updatedAt = new Date().toISOString();
+    return { ok: true, state: newState, selectedId, candidates };
+  }
+
+  // 开始新一轮：清空已抽集合和结果
+  function nextRound(state) {
+    const newState = JSON.parse(JSON.stringify(state));
+    newState.drawn = [];
+    newState.lastDraw = null;
+    newState.revision = (newState.revision || 0) + 1;
+    newState.updatedAt = new Date().toISOString();
+    return { ok: true, state: newState };
+  }
+
+  // 检查点名状态
+  function getDrawStatus(state, classData) {
+    const allIds = classData.students.map(s => s.id);
+    const onLeave = new Set(state.onLeave || []);
+    const drawn = new Set(state.drawn || []);
+    const candidates = allIds.filter(id => !onLeave.has(id) && !drawn.has(id));
+    const onLeaveCount = allIds.filter(id => onLeave.has(id)).length;
+
+    if (allIds.length === 0) {
+      return { status: 'no_students', candidates: [], canDraw: false, message: '暂无学生' };
+    }
+    if (candidates.length === 0 && onLeaveCount === allIds.length) {
+      return { status: 'all_leave', candidates: [], canDraw: false, message: '今日无人可抽' };
+    }
+    if (candidates.length === 0 && onLeaveCount < allIds.length) {
+      return { status: 'round_end', candidates: [], canDraw: false, message: '本轮已结束', lastDraw: state.lastDraw };
+    }
+    if (state.lastDraw && candidates.length > 0) {
+      return { status: 'has_result', candidates, canDraw: true, canRedraw: true, message: '再抽一人' };
+    }
+    if (candidates.length === 1) {
+      return { status: 'single_candidate', candidates, canDraw: true, canRedraw: false, message: '随机点名' };
+    }
+    return { status: 'ready', candidates, canDraw: true, canRedraw: false, message: '随机点名' };
+  }
+
+  CA.draw = {
+    getCandidates,
+    draw,
+    nextRound,
+    getDrawStatus
+  };
+})();
+
+;
+// src/domain/date.js - 本地日期处理
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 获取本地 YYYY-MM-DD
+  function getLocalDate(date) {
+    const d = date || new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  // 判断日期是否变化
+  function isDateChanged(state, dateStr) {
+    return state.date !== dateStr;
+  }
+
+  // 跨日处理：清空日状态，保留积分
+  function rollDay(state, newDateStr) {
+    if (state.date === newDateStr) {
+      return { ok: false, state, changed: false };
+    }
+    const newState = JSON.parse(JSON.stringify(state));
+    newState.date = newDateStr;
+    newState.onLeave = [];
+    newState.drawn = [];
+    newState.lastDraw = null;
+    newState.undo = null;
+    newState.revision = (newState.revision || 0) + 1;
+    newState.updatedAt = new Date().toISOString();
+    return { ok: true, state: newState, changed: true };
+  }
+
+  // 时间转分钟
+  function timeToMinutes(hhmm) {
+    const parts = hhmm.split(':');
+    return parseInt(parts[0], 10) * 60 + parseInt(parts[1], 10);
+  }
+
+  CA.date = {
+    getLocalDate,
+    isDateChanged,
+    rollDay,
+    timeToMinutes
+  };
+})();
+
+;
+// src/domain/schedule.js - 课表与作息
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 获取今日课堂信息
+  // now: Date 对象（可注入用于测试）
+  function getCurrentSchedule(classData, now) {
+    const date = now || new Date();
+    const dayOfWeek = date.getDay(); // 0=周日, 1=周一...5=周五
+    const currentMinutes = date.getHours() * 60 + date.getMinutes();
+
+    const result = {
+      dayOfWeek,
+      hasSchedule: false,
+      currentClass: null,
+      nextClass: null,
+      status: 'no_classes',
+      progress: 0
+    };
+
+    // 周末或无课表
+    if (dayOfWeek === 0 || dayOfWeek === 6) {
+      result.status = 'weekend';
+      return result;
+    }
+
+    const weekKey = String(dayOfWeek);
+    const subjects = classData.week[weekKey];
+    if (!subjects || !Array.isArray(subjects) || !subjects.some(Boolean)) {
+      result.status = 'no_classes';
+      return result;
+    }
+
+    result.hasSchedule = true;
+    const periods = classData.periods;
+
+    // 查找当前课程
+    let currentIdx = -1;
+    for (let i = 0; i < periods.length; i++) {
+      const start = CA.date.timeToMinutes(periods[i].start);
+      const end = CA.date.timeToMinutes(periods[i].end);
+      if (subjects[i] && currentMinutes >= start && currentMinutes < end) {
+        currentIdx = i;
+        break;
+      }
+    }
+
+    // 查找下一节课
+    let nextIdx = -1;
+    for (let i = 0; i < periods.length; i++) {
+      const start = CA.date.timeToMinutes(periods[i].start);
+      if (subjects[i] && currentMinutes < start) {
+        nextIdx = i;
+        break;
+      }
+    }
+
+    if (currentIdx >= 0) {
+      const period = periods[currentIdx];
+      const subject = subjects[currentIdx] || '';
+      const startMin = CA.date.timeToMinutes(period.start);
+      const endMin = CA.date.timeToMinutes(period.end);
+      const progress = (currentMinutes - startMin) / (endMin - startMin);
+      result.currentClass = {
+        subject: subject || '空课',
+        label: period.label,
+        start: period.start,
+        end: period.end,
+        progress: Math.round(progress * 100)
+      };
+      result.status = 'in_class';
+
+      // 下一节课
+      if (nextIdx >= 0 && nextIdx > currentIdx) {
+        const nextPeriod = periods[nextIdx];
+        result.nextClass = {
+          subject: subjects[nextIdx] || '',
+          label: nextPeriod.label,
+          start: nextPeriod.start,
+          end: nextPeriod.end
+        };
+      } else {
+        result.nextClass = null;
+      }
+    } else if (nextIdx >= 0) {
+      // 课间或课前
+      result.status = !subjects.slice(0,nextIdx).some(Boolean) ? 'before_class' : 'break';
+      const period = periods[nextIdx];
+      result.nextClass = {
+        subject: subjects[nextIdx] || '',
+        label: period.label,
+        start: period.start,
+        end: period.end
+      };
+    } else {
+      // 今天课程已结束
+      result.status = 'ended';
+      result.currentClass = null;
+      result.nextClass = null;
+    }
+
+    return result;
+  }
+
+  // 构建周课表视图数据
+  function buildWeekView(classData) {
+    const days = ['周一', '周二', '周三', '周四', '周五'];
+    const weekKeys = ['1', '2', '3', '4', '5'];
+    const rows = classData.periods.map((period, idx) => {
+      const row = { label: period.label, start: period.start, end: period.end, cells: [] };
+      weekKeys.forEach(k => {
+        const subject = classData.week[k] && classData.week[k][idx] || '';
+        row.cells.push({ day: days[weekKeys.indexOf(k)], subject: subject || '空课' });
+      });
+      return row;
+    });
+    return rows;
+  }
+
+  // 构建作息表视图数据
+  function buildScheduleView(classData) {
+    return classData.periods.map(p => ({
+      label: p.label,
+      start: p.start,
+      end: p.end
+    }));
+  }
+
+  CA.schedule = {
+    getCurrentSchedule,
+    buildWeekView,
+    buildScheduleView
+  };
+})();
+
+;
+// src/domain/state.js - 状态管理与命令分发
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 创建初始状态
+  function createInitialState(classData) {
+    const points = {};
+    const groupPoints = {};
+    classData.students.forEach(s => { points[s.id] = 0; });
+    classData.groups.forEach(g => { groupPoints[g.id] = 0; });
+    return {
+      schemaVersion: 1,
+      classId: classData.classId,
+      termId: classData.termId,
+      revision: 0,
+      updatedAt: new Date().toISOString(),
+      roster: classData.students.map(s => ({ id: s.id, name: s.name, groupId: s.groupId })),
+      groups: classData.groups.map(g => ({ id: g.id, name: g.name })),
+      points: points,
+      groupPoints: groupPoints,
+      date: CA.date.getLocalDate(),
+      onLeave: [],
+      drawn: [],
+      lastDraw: null,
+      undo: null
+    };
+  }
+
+  // 从备份恢复状态（按 ID 合并）
+  function restoreFromBackup(currentState, backupState, classData) {
+    const newState = JSON.parse(JSON.stringify(currentState)); const state=currentState;
+
+    // 合并学生分数：同 ID 以备份为准
+    const newPoints = {...state.points};
+    const backupIds = new Set(Object.keys(backupState.points || {}));
+    classData.students.forEach(s => {
+      if (backupState.points && backupState.points[s.id] !== undefined) {
+        newPoints[s.id] = backupState.points[s.id];
+      } else {
+        newPoints[s.id] = (currentState.points && currentState.points[s.id]) || 0;
+      }
+    });
+    newState.points = newPoints;
+
+    // 合并组分数
+    const newGroupPoints = {...state.groupPoints};
+    classData.groups.forEach(g => {
+      if (backupState.groupPoints && backupState.groupPoints[g.id] !== undefined) {
+        newGroupPoints[g.id] = backupState.groupPoints[g.id];
+      } else {
+        newGroupPoints[g.id] = (currentState.groupPoints && currentState.groupPoints[g.id]) || 0;
+      }
+    });
+    newState.groupPoints = newGroupPoints;
+
+    // 旧日备份清除日状态
+    newState.onLeave = [];
+    newState.drawn = [];
+    newState.lastDraw = null;
+    if(backupState.date===CA.date.getLocalDate()){
+      const active=k=>classData.students.some(x=>x.id===k);
+      newState.onLeave=backupState.onLeave.filter(active);
+      newState.drawn=backupState.drawn.filter(active);
+      if(active(backupState.lastDraw))newState.lastDraw=backupState.lastDraw;
+    }
+    newState.undo = null;
+
+    newState.revision = (newState.revision || 0) + 1;
+    newState.updatedAt = new Date().toISOString();
+
+    return newState;
+  }
+
+  // 名单合并：学生更新后保留旧分
+  function reconcileRoster(state, newClassData) {
+    const newState = JSON.parse(JSON.stringify(state));
+    const newPoints = {...state.points};
+    const newGroupPoints = {...state.groupPoints};
+
+    // 保留旧分，新成员赋 0
+    newClassData.students.forEach(s => {
+      if (state.points && state.points[s.id] !== undefined) {
+        newPoints[s.id] = state.points[s.id];
+      } else {
+        newPoints[s.id] = 0;
+      }
+    });
+    newState.points = newPoints;
+
+    newClassData.groups.forEach(g => {
+      if (state.groupPoints && state.groupPoints[g.id] !== undefined) {
+        newGroupPoints[g.id] = state.groupPoints[g.id];
+      } else {
+        newGroupPoints[g.id] = 0;
+      }
+    });
+    newState.groupPoints = newGroupPoints;
+
+    newState.roster = newClassData.students.map(s => ({ id: s.id, name: s.name, groupId: s.groupId }));
+    newState.groups = newClassData.groups.map(g => ({ id: g.id, name: g.name }));
+
+    if(JSON.stringify(newState.roster)!==JSON.stringify(state.roster)||JSON.stringify(newState.groups)!==JSON.stringify(state.groups)||!CA.score.validUndo(state))newState.undo=null;
+    // 清理已退班学生的日状态
+    const activeIds = new Set(newClassData.students.map(s => s.id));
+    newState.onLeave = (newState.onLeave || []).filter(id => activeIds.has(id));
+    newState.drawn = (newState.drawn || []).filter(id => activeIds.has(id));
+    if (newState.lastDraw && !activeIds.has(newState.lastDraw)) {
+      newState.lastDraw = null;
+    }
+
+    if(JSON.stringify(newState)===JSON.stringify(state))return newState; newState.revision = (newState.revision || 0) + 1;
+    newState.updatedAt = new Date().toISOString();
+
+    return newState;
+  }
+
+  // 统一 dispatch
+  // cmd: { type, ...payload }
+  // classData: 当前班级数据
+  // randomFn: 随机数函数（测试可注入）
+  // 返回 { ok, state, error, ... }
+  function dispatch(state, cmd, classData, randomFn) {
+    const now = Date.now();
+    const newDate = CA.date.getLocalDate();
+
+    // 跨日检查
+    if (CA.date.isDateChanged(state, newDate)) {
+      const rollResult = CA.date.rollDay(state, newDate);
+      state = rollResult.state;
+    }
+
+    switch (cmd.type) {
+      case 'SCORE': {
+        if (CA.score.isDuplicateScore(cmd.kind, cmd.targetId, cmd.delta, now)) {
+          return { ok: false, state, error: '操作过于频繁' };
+        }
+        const result = CA.score.score(state, cmd.kind, cmd.targetId, cmd.delta);
+        if (!result.ok) return { ok: false, state, error: result.error };
+        return { ok: true, state: result.state };
+      }
+
+      case 'UNDO': {
+        const result = CA.score.undo(state);
+        if (!result.ok) return { ok: false, state, error: result.error };
+        return { ok: true, state: result.state };
+      }
+
+      case 'LEAVE_BATCH': {
+        const onLeave=classData.students.map(x=>x.id).filter(k=>cmd.ids.includes(k));
+        return {ok:true,state:{...state,onLeave,lastDraw:onLeave.includes(state.lastDraw)?null:state.lastDraw,revision:state.revision+1,updatedAt:new Date().toISOString()}};
+      }
+      case 'SET_LEAVE': {
+        const newState = JSON.parse(JSON.stringify(state));
+        const leaveSet = new Set(newState.onLeave || []);
+        if (cmd.action === 'add') {
+          leaveSet.add(cmd.studentId);
+        } else {
+          leaveSet.delete(cmd.studentId);
+        }
+        newState.onLeave = Array.from(leaveSet);
+        // 如果最后抽中者被标为请假，清除结果（保留已抽记录）
+        if (cmd.action === 'add' && newState.lastDraw === cmd.studentId) {
+          newState.lastDraw = null;
+        }
+        newState.revision = (newState.revision || 0) + 1;
+        newState.updatedAt = new Date().toISOString();
+        return { ok: true, state: newState };
+      }
+
+      case 'DRAW': {
+        const drawResult = CA.draw.draw(state, classData, randomFn || Math.random);
+        if (!drawResult.ok) return { ok: false, state, error: drawResult.error };
+        return { ok: true, state: drawResult.state, selectedId: drawResult.selectedId };
+      }
+
+      case 'NEXT_ROUND': {
+        const result = CA.draw.nextRound(state);
+        return { ok: true, state: result.state };
+      }
+
+      case 'ROLL_DAY': {
+        const result = CA.date.rollDay(state, newDate);
+        return { ok: true, state: result.state, changed: result.changed };
+      }
+
+      case 'RESTORE': {
+        const newState = restoreFromBackup(state, cmd.backupState, classData);
+        return { ok: true, state: newState };
+      }
+
+      case 'RECONCILE': {
+        const newState = reconcileRoster(state, classData);
+        return { ok: true, state: newState };
+      }
+
+      default:
+        return { ok: false, state, error: '未知命令: ' + cmd.type };
+    }
+  }
+
+  CA.state = {
+    createInitialState,
+    restoreFromBackup,
+    reconcileRoster,
+    dispatch
+  };
+})();
+
+;
+// src/storage/local.js - localStorage 读写
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 生成存储键
+  function getStorageKey(classId, termId) {
+    return 'classroom:v1:' + classId + ':' + termId;
+  }
+
+  // 试写检测：临时键写入、读回、删除
+  function testStorage() {
+    try {
+      const testKey = '__classroom_test_' + Date.now();
+      localStorage.setItem(testKey, '1');
+      const val = localStorage.getItem(testKey);
+      localStorage.removeItem(testKey);
+      return { ok: val === '1' };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+
+  // 读取状态
+  function load(classId, termId) {
+    try {
+      const key = getStorageKey(classId, termId);
+      const raw = localStorage.getItem(key);
+      if (!raw) return { ok: false, notFound: true };
+      const state = JSON.parse(raw);
+      return { ok: true, state };
+    } catch (e) {
+      return { ok: false, error: e.message, corrupt: true };
+    }
+  }
+
+  // 写入状态
+  function save(state) {
+    try {
+      const key = getStorageKey(state.classId, state.termId);
+      localStorage.setItem(key, JSON.stringify(state));
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+
+  // 删除状态
+  function remove(classId, termId) {
+    try {
+      const key = getStorageKey(classId, termId);
+      localStorage.removeItem(key);
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, error: e.message };
+    }
+  }
+
+  CA.storage = {
+    getStorageKey,
+    testStorage,
+    load,
+    save,
+    remove
+  };
+})();
+
+;
+// src/storage/backup.js - 备份导出与恢复
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 导出备份
+  function exportBackup(state, classData) {
+    const backup = {
+      format: 'classroom-backup',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      state: {
+        date: state.date,
+        points: state.points,
+        groupPoints: state.groupPoints,
+        onLeave: state.onLeave,
+        drawn: state.drawn,
+        lastDraw: state.lastDraw,
+        schemaVersion: state.schemaVersion,
+        classId: state.classId,
+        termId: state.termId,
+        revision: state.revision,
+        updatedAt: state.updatedAt,
+        roster: state.roster,
+        groups: state.groups,
+        undo: state.undo
+      }
+    };
+    return JSON.stringify(backup, null, 2);
+  }
+
+  // 生成文件名
+  function getBackupFilename(state) {
+    const now = new Date();
+    const ts = now.getFullYear() +
+      String(now.getMonth() + 1).padStart(2, '0') +
+      String(now.getDate()).padStart(2, '0') + '_' +
+      String(now.getHours()).padStart(2, '0') +
+      String(now.getMinutes()).padStart(2, '0');
+    return 'backup_' + state.classId + '_' + state.termId + '_' + ts + '.json';
+  }
+
+  // 校验备份
+  function validateBackup(text) {
+    if (!text || typeof text !== 'string') {
+      return { ok: false, error: '备份内容为空' };
+    }
+    // 限制 5MB
+    if (text.length > 5 * 1024 * 1024) {
+      return { ok: false, error: '备份文件超过 5MB 限制' };
+    }
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (e) {
+      return { ok: false, error: 'JSON 解析失败' };
+    }
+    if (!data || data.format !== 'classroom-backup') {
+      return { ok: false, error: '格式不正确' };
+    }
+    if (data.version !== 1) {
+      return { ok: false, error: '版本不支持' };
+    }
+    const s = data.state;
+    if (!s || typeof s !== 'object') {
+      return { ok: false, error: '状态数据无效' };
+    }
+    if (s.schemaVersion !== 1) {
+      return { ok: false, error: '状态版本不支持' };
+    }
+    if (typeof s.classId !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(s.classId)) {
+      return { ok: false, error: '班级 ID 无效' };
+    }
+    if (typeof s.termId !== 'string' || !/^[a-zA-Z0-9_-]+$/.test(s.termId)) {
+      return { ok: false, error: '学期 ID 无效' };
+    }
+    if (typeof s.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s.date)) {
+      return { ok: false, error: '日期格式无效' };
+    }
+    if (typeof s.points !== 'object' || s.points === null) {
+      return { ok: false, error: '积分数据无效' };
+    }
+    if (typeof s.groupPoints !== 'object' || s.groupPoints === null) {
+      return { ok: false, error: '组积分数据无效' };
+    }
+    // 检查整数
+    for (const id in s.points) {
+      if (!Number.isInteger(s.points[id])) {
+        return { ok: false, error: '积分必须为整数' };
+      }
+    }
+    for (const id in s.groupPoints) {
+      if (!Number.isInteger(s.groupPoints[id])) {
+        return { ok: false, error: '组积分必须为整数' };
+      }
+    }
+    if (!Array.isArray(s.onLeave) || !Array.isArray(s.drawn)) {
+      return { ok: false, error: '集合数据无效' };
+    }
+    const bad={ok:false,error:'备份的日期、名单或分数不完整'};
+    const id=x=>typeof x==='string' && /^[a-zA-Z0-9_-]+$/.test(x) && !(x in Object.prototype) && x!=='prototype' && x!=='__ungrouped__';
+    if(!id(s.classId)||!id(s.termId)||!Number.isSafeInteger(s.revision)||s.revision<0||!Number.isFinite(Date.parse(s.updatedAt))||!Number.isFinite(Date.parse(s.date))||new Date(s.date).toISOString().slice(0,10)!==s.date)return bad;
+    if(!Array.isArray(s.roster)||!Array.isArray(s.groups)||Array.isArray(s.points)||Array.isArray(s.groupPoints))return bad;
+    for(const [rows,map] of [[s.roster,s.points],[s.groups,s.groupPoints]]){
+      if(rows.some(x=>!x||!id(x.id)||typeof x.name!=='string'||!Object.hasOwn(map,x.id))||new Set(rows.map(x=>x.id)).size!==rows.length)return bad;
+      if(Object.keys(map).some(k=>!id(k)||!Number.isSafeInteger(map[k])))return bad;
+    }
+    if(Object.values(s.groupPoints).some(n=>n<0)||s.roster.some(x=>x.groupId!=null&&!s.groups.some(g=>g.id===x.groupId)))return bad;
+    for(const a of [s.drawn,s.onLeave])if(new Set(a).size!==a.length||a.some(k=>!s.roster.some(x=>x.id===k)))return bad;
+    if(s.lastDraw!==null&&(!s.drawn.includes(s.lastDraw)||s.onLeave.includes(s.lastDraw)))return bad;
+    return { ok: true, data };
+  }
+
+  // 预览备份信息
+  function previewBackup(backupData, currentClassData) {
+    const s = backupData.state;
+    const backupRoster = s.roster || [];
+    const currentIds = new Set(currentClassData.students.map(st => st.id));
+    const backupIds = new Set(backupRoster.map(st => st.id));
+    let matched = 0, added = 0, removed = 0;
+    backupIds.forEach(id => {
+      if (currentIds.has(id)) matched++;
+      else removed++;
+    });
+    currentIds.forEach(id => {
+      if (!backupIds.has(id)) added++;
+    });
+    return {
+      date: s.date,
+      studentCount: backupRoster.length,
+      matched: matched,
+      added: added,
+      removed: removed,
+      classId: s.classId,
+      termId: s.termId
+    };
+  }
+
+  CA.backup = {
+    exportBackup,
+    getBackupFilename,
+    validateBackup,
+    previewBackup
+  };
+})();
+
+;
+// src/ui/home.js - 课堂首页渲染
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 渲染整个应用
+  function render(app, ctx) {
+    const state = ctx.state;
+    const classData = ctx.classData;
+    const groups = CA.roster.buildGroups(classData);
+    const { dupNames, needCode } = CA.roster.findDuplicateNames(classData);
+    const drawStatus = CA.draw.getDrawStatus(state, classData);
+    const scheduleInfo = CA.schedule.getCurrentSchedule(classData);
+
+    // 构建请假名单显示
+    const onLeaveStudents = (state.onLeave || []).map(id => {
+      const s = classData.students.find(st => st.id === id);
+      return s ? { id: s.id, name: CA.roster.getDisplayName(s,classData,needCode) } : null;
+    }).filter(Boolean);
+
+    // 构建 HTML
+    let html = '';
+
+    // 顶部工具栏
+    html += '<div class="topbar">';
+    html += '<div class="topbar-left">';
+    html += '<span class="class-name">' + escapeHtml(classData.className)+(classData.classId==='demo48'?' · 演示':'') + '</span>';
+    html += '<span class="device-date">' + escapeHtml(state.date)+'　'+new Date().toTimeString().slice(0,5) + '</span>';
+    html += '<span class="student-count">全班 ' + classData.students.length + ' 人</span>';
+    html += '</div>';
+    html += '<div class="topbar-right">';
+    html += '<button class="tool-btn" data-action="open-leave" type="button">今日请假 (' + onLeaveStudents.length + ')</button>';
+    html += '<button class="tool-btn" data-action="open-schedule" type="button">课表与作息</button>';
+    html += '<button class="tool-btn" data-action="open-backup" type="button">数据备份</button>';
+    html += '<button class="tool-btn" data-action="toggle-fullscreen" type="button">全屏</button>';
+    html += '</div>';
+    html += '</div>';
+
+    // 主区
+    html += '<div class="main-area">';
+
+    // 左侧名单
+    html += '<div class="roster-area" id="roster-area">';
+    if (classData.students.length === 0) {
+      html += '<div class="empty-roster">暂无学生，请检查班级数据</div>';
+    } else {
+      groups.forEach(group => {
+        html += '<div class="group-card" data-group-id="' + escapeHtml(group.id) + '">';
+        // 组头
+        html += '<div class="group-header">';
+        html += '<span class="group-name">' + escapeHtml(group.name) + '</span>';
+        html += '<span class="group-score">' + (state.groupPoints[group.id] || 0) + '</span>';
+        if (group.id !== '__ungrouped__') {
+          html += '<button class="group-add-btn" data-action="group-add" data-group-id="' + escapeHtml(group.id) + '" type="button">+1</button>';
+        }
+        html += '</div>';
+        // 学生行
+        group.students.forEach(student => {
+          const isOnLeave = (state.onLeave || []).includes(student.id);
+          const points = state.points[student.id] || 0;
+          const displayName = CA.roster.getDisplayName(student, classData, needCode);
+          const isDrawn = (state.lastDraw === student.id);
+          html += '<div class="student-row' + (isOnLeave ? ' on-leave' : '') + (isDrawn ? ' drawn' : '') + '" data-student-id="' + escapeHtml(student.id) + '">';
+          // 左区：姓名+分数（加分键）
+          html += '<button class="student-add" data-action="student-add" data-student-id="' + escapeHtml(student.id) + '" type="button" ' + (isOnLeave ? 'disabled' : '') + '>';
+          html += '<span class="student-name">' + escapeHtml(displayName) + '</span>';
+          if (isOnLeave) html += '<span class="leave-tag">请假</span>';
+          html += '</button>';
+          // 中区：分数
+          html += '<span class="student-score" style="cursor:pointer">' + points + '</span>';
+          // 右区：减号
+          html += '<button class="student-sub" data-action="student-sub" data-student-id="' + escapeHtml(student.id) + '" type="button" ' + (isOnLeave ? 'disabled' : '') + ' aria-label="减1分">−</button>';
+          html += '</div>';
+        });
+        html += '</div>';
+      });
+    }
+    html += '</div>';
+
+    // 右侧栏
+    html += '<div class="right-panel">';
+
+    // 点名区
+    html += '<div class="draw-panel" id="draw-panel">';
+    html+='<div class="draw-heading">随机点名<span>本轮剩余 '+drawStatus.candidates.length+' 人</span></div>';
+    if (drawStatus.status === 'no_students') {
+      html += '<div class="draw-empty">暂无学生</div>';
+    } else if (drawStatus.status === 'all_leave') {
+      html += '<div class="draw-empty">今日无人可抽</div>';
+      html += '<button class="draw-btn" data-action="open-leave" type="button">打开请假面板</button>';
+    } else if (drawStatus.status === 'round_end') {
+      const lastStudent = state.lastDraw ? classData.students.find(s => s.id === state.lastDraw) : null;
+      if (lastStudent) {
+        const lastName = CA.roster.getDisplayName(lastStudent, classData, needCode);
+        html += '<div class="draw-result">';
+        html += '<div class="draw-name'+(lastName.length>4?' long':'')+'">' + escapeHtml(lastName) + '</div>';
+        html += '<div class="draw-group">' + escapeHtml(lastStudent.groupId ? (groups.find(g => g.id === lastStudent.groupId) || {}).name || '' : '') + '</div>';
+        html += '<div class="draw-score">' + (state.points[lastStudent.id] || 0) + ' 分</div>';
+        html += '<div class="draw-actions">';
+        html += '<button class="draw-action-btn add" data-action="draw-add" data-student-id="' + escapeHtml(lastStudent.id) + '" type="button">+1</button>';
+        html += '<button class="draw-action-btn sub" data-action="draw-sub" data-student-id="' + escapeHtml(lastStudent.id) + '" type="button">−1</button>';
+        html += '</div>';
+      }
+      if(lastStudent)html+='</div>';html += '<div class="draw-status-msg">本轮已结束</div>';
+      html += '<button class="draw-btn" data-action="next-round" type="button">开始新一轮</button>';
+    } else if (state.lastDraw) {
+      const lastStudent = classData.students.find(s => s.id === state.lastDraw);
+      if (lastStudent) {
+        const lastName = CA.roster.getDisplayName(lastStudent, classData, needCode);
+        const lastGroup = groups.find(g => g.id === lastStudent.groupId);
+        html += '<div class="draw-result">';
+        html += '<div class="draw-name'+(lastName.length>4?' long':'')+'">' + escapeHtml(lastName) + '</div>';
+        html += '<div class="draw-group">' + escapeHtml(lastGroup ? lastGroup.name : '未分组') + '</div>';
+        html += '<div class="draw-score">' + (state.points[lastStudent.id] || 0) + ' 分</div>';
+        html += '<div class="draw-actions">';
+        html += '<button class="draw-action-btn add" data-action="draw-add" data-student-id="' + escapeHtml(lastStudent.id) + '" type="button">+1</button>';
+        html += '<button class="draw-action-btn sub" data-action="draw-sub" data-student-id="' + escapeHtml(lastStudent.id) + '" type="button">−1</button>';
+        html += '</div>';
+        html += '</div>';
+        if (drawStatus.canRedraw) {
+          html += '<button class="draw-btn" data-action="draw" type="button">再抽一人</button>';
+        }
+      }
+    } else {
+      html += '<div class="draw-prepare">准备点名</div>';
+      html += '<div class="draw-candidates">从本轮在场学生中抽取</div>';
+      if (drawStatus.canDraw) {
+        html += '<button class="draw-btn" data-action="draw" type="button">随机点名</button>';
+      }
+    }
+    html += '</div>';
+
+    // 今日课堂
+    html += '<div class="today-panel" id="today-panel">';
+    html += '<button class="today-title" data-action="open-schedule">今日课堂　›'+(scheduleInfo.currentClass?'<span style="float:right;color:#006949;font-size:15px">上课中</span>':'')+'</button>';
+    if (scheduleInfo.status === 'weekend' || scheduleInfo.status === 'no_classes') {
+      html += '<div class="today-no-class">' + (classData.periods.length?'今日无课':'暂未录入') + '</div>';
+    } else if (scheduleInfo.status === 'ended') {
+      html += '<div class="today-ended">今日课程已结束</div>';
+    } else if (scheduleInfo.currentClass) {
+      html += '<div class="today-current">';
+      html += '<div class="today-subject" role="button" tabindex="0" data-action="open-schedule">' + escapeHtml(scheduleInfo.currentClass.subject) + '</div>';
+      html += '<div class="today-period">' + escapeHtml(scheduleInfo.currentClass.label) + ' ' + scheduleInfo.currentClass.start + '-' + scheduleInfo.currentClass.end + '</div>';
+      html += '<div class="today-progress" style="--p:'+scheduleInfo.currentClass.progress+'%">进度 ' + scheduleInfo.currentClass.progress + '%</div>';
+      html += '</div>';
+      if (scheduleInfo.nextClass) {
+        html += '<div class="today-next">';
+        html += '<div class="today-next-label">下一节</div>';
+        html += '<div class="today-next-subject">' + escapeHtml(scheduleInfo.nextClass.subject || '空课') + '</div>';
+        html += '<div class="today-next-time">' + scheduleInfo.nextClass.start + '</div>';
+        html += '</div>';
+      }
+    } else if (scheduleInfo.nextClass) {
+      const statusText = scheduleInfo.status === 'before_class' ? '课前' : '课间';
+      html += '<div class="today-break">' + statusText + '</div>';
+      html += '<div class="today-next">';
+      html += '<div class="today-next-label">下一节</div>';
+      html += '<div class="today-next-subject">' + escapeHtml(scheduleInfo.nextClass.subject || '空课') + '</div>';
+      html += '<div class="today-next-time">' + scheduleInfo.nextClass.start + '</div>';
+      html += '</div>';
+    }
+    // 请假名单
+    html += '<div class="today-leave" role="button" tabindex="0" data-action="open-leave">';
+    html += '<div class="today-leave-title">今日请假 (' + onLeaveStudents.length + ')</div>';
+    if (onLeaveStudents.length === 0) {
+      html += '<div class="today-leave-empty">无</div>';
+    } else if (onLeaveStudents.length <= 2) {
+      html += '<div class="today-leave-names">' + onLeaveStudents.map(s => escapeHtml(s.name)).join('、') + '</div>';
+    } else {
+      html += '<div class="today-leave-names">' + onLeaveStudents.slice(0, 2).map(s => escapeHtml(s.name)).join('、') + ' 等 ' + onLeaveStudents.length + ' 人</div>';
+      html += '<button class="today-leave-expand" data-action="expand-leave" type="button">展开全部</button>';
+    }
+    html += '</div>';
+    html += '</div>';
+
+    html += '</div>'; // right-panel
+    html += '</div>'; // main-area
+
+    // 底部操作栏
+    html += '<div class="bottom-bar" id="bottom-bar" aria-live="polite">';
+    if (state.undo) {
+      const undoTarget = state.undo.kind === 'student'
+        ? classData.students.find(s => s.id === state.undo.targetId)
+        : classData.groups.find(g => g.id === state.undo.targetId);
+      const undoName = undoTarget ? ((state.undo.kind==='student'?CA.roster.getDisplayName(undoTarget,classData,CA.roster.findDuplicateNames(classData).needCode):undoTarget.name) || undoTarget.id) : state.undo.targetId;
+      const undoDelta = state.undo.after - state.undo.before;
+      const undoDir = undoDelta > 0 ? '+' + undoDelta : String(undoDelta);
+      html += '<div class="bottom-undo">';
+      html += '<span class="bottom-undo-text">最近: ' + escapeHtml(undoName) + ' ' + undoDir+'　'+state.undo.before+' → '+state.undo.after + '</span>';
+      html += '<button class="bottom-undo-btn" data-action="undo" type="button">撤销</button>';
+      html += '</div>';
+    } else {
+      html += '<div class="bottom-idle">点击姓名加 1 分</div>';
+    }
+    html += '<div class="bottom-status" id="bottom-status">' + (ctx.storageOk ? '已保存到本机' : '未保存，请重试或导出备份') + '</div>';
+    html += '</div>';
+
+    // 面板容器
+    html += '<div class="panel-overlay" id="panel-overlay" style="display:none;"></div>';
+    html += '<div class="panel-container" id="panel-container"></div>';
+
+    const scroll=app.querySelector('.roster-area')?.scrollTop||0;
+    app.innerHTML = html;
+    app.querySelector('.roster-area').scrollTop=scroll;
+    if(!classData.students.length)app.querySelector('.tool-btn').disabled=true;
+    app.querySelector('[data-action="toggle-fullscreen"]').textContent=document.fullscreenElement?'退出全屏':'全屏';
+
+    // 绑定事件
+    bindEvents(app, ctx);
+  }
+
+  // 事件绑定
+  function bindEvents(app, ctx) {
+    if(app.bound)return;app.bound=true;app.addEventListener('click', function(e) { if(app.dataset.locked)return;
+      const btn = e.target.closest('[data-action]');
+      if(!btn && e.target.closest(".student-score")){e.target.closest(".student-row").querySelector(".student-add").click();return} if (!btn) return;
+      const action = btn.dataset.action;
+      handleAction(action, btn, ctx);
+    });
+  }
+
+  function handleAction(action, btn, ctx) {
+    const state = ctx.state;
+    const classData = ctx.classData;
+
+    switch (action) {
+      case 'student-add':
+        ctx.dispatch({ type: 'SCORE', kind: 'student', targetId: btn.dataset.studentId, delta: 1 });
+        break;
+      case 'student-sub':
+        ctx.dispatch({ type: 'SCORE', kind: 'student', targetId: btn.dataset.studentId, delta: -1 });
+        break;
+      case 'group-add':
+        ctx.dispatch({ type: 'SCORE', kind: 'group', targetId: btn.dataset.groupId, delta: 1 });
+        break;
+      case 'draw-add':
+        ctx.dispatch({ type: 'SCORE', kind: 'student', targetId: btn.dataset.studentId, delta: 1 });
+        break;
+      case 'draw-sub':
+        ctx.dispatch({ type: 'SCORE', kind: 'student', targetId: btn.dataset.studentId, delta: -1 });
+        break;
+      case 'draw':
+        ctx.dispatch({ type: 'DRAW' });
+        break;
+      case 'next-round':
+        ctx.dispatch({ type: 'NEXT_ROUND' });
+        break;
+      case 'undo':
+        ctx.dispatch({ type: 'UNDO' });
+        break;
+      case 'open-leave': if(!classData.students.length)return;
+        CA.ui.leave.open(ctx);
+        break;
+      case 'open-schedule':
+        CA.ui.schedule.open(ctx);
+        break;
+      case 'open-backup':
+        CA.ui.backup.open(ctx);
+        break;
+      case 'toggle-fullscreen':
+        toggleFullscreen();
+        break;
+      case 'expand-leave':
+        CA.ui.leave.open(ctx);
+        break;
+    }
+  }
+
+  function expandLeaveList(ctx) {
+    const panel = document.querySelector('.today-leave');
+    if (!panel) return;
+    const names = panel.querySelector('.today-leave-names');
+    if (!names) return;
+    const onLeaveStudents = (ctx.state.onLeave || []).map(id => {
+      const s = ctx.classData.students.find(st => st.id === id);
+      return s ? s.name : null;
+    }).filter(Boolean);
+    names.innerHTML = onLeaveStudents.map(n => escapeHtml(n)).join('、');
+    const expandBtn = panel.querySelector('.today-leave-expand');
+    if (expandBtn) expandBtn.style.display = 'none';
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(function() {
+        window.CA.notice('可使用浏览器的全屏功能');
+      });
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  // 局部刷新：只更新分数相关 DOM
+  function refreshScores(app, ctx) {
+    const state = ctx.state;
+    const classData = ctx.classData;
+    const groups = CA.roster.buildGroups(classData);
+    const { needCode } = CA.roster.findDuplicateNames(classData);
+
+    groups.forEach(group => {
+      group.students.forEach(student => {
+        const row = app.querySelector('.student-row[data-student-id="' + CSS.escape(student.id) + '"]');
+        if (!row) return;
+        const scoreEl = row.querySelector('.student-score');
+        if (scoreEl) scoreEl.textContent = state.points[student.id] || 0;
+        // 更新请假状态
+        const isOnLeave = (state.onLeave || []).includes(student.id);
+        const addBtn = row.querySelector('.student-add');
+        const subBtn = row.querySelector('.student-sub');
+        if (isOnLeave) {
+          row.classList.add('on-leave');
+          if (addBtn) addBtn.disabled = true;
+          if (subBtn) subBtn.disabled = true;
+          if (!row.querySelector('.leave-tag')) {
+            const nameSpan = addBtn.querySelector('.student-name');
+            if (nameSpan) {
+              const tag = document.createElement('span');
+              tag.className = 'leave-tag';
+              tag.textContent = '请假';
+              addBtn.insertBefore(tag, nameSpan.nextSibling);
+            }
+          }
+        } else {
+          row.classList.remove('on-leave');
+          if (addBtn) addBtn.disabled = false;
+          if (subBtn) subBtn.disabled = false;
+          const tag = row.querySelector('.leave-tag');
+          if (tag) tag.remove();
+        }
+        // 更新抽中高亮
+        const isDrawn = state.lastDraw === student.id;
+        if (isDrawn) row.classList.add('drawn');
+        else row.classList.remove('drawn');
+      });
+      // 更新组分
+      const groupScore = group.id === '__ungrouped__' ? null : state.groupPoints[group.id] || 0;
+      const groupEl = app.querySelector('.group-card[data-group-id="' + CSS.escape(group.id) + '"]');
+      if (groupEl) {
+        const scoreEl = groupEl.querySelector('.group-score');
+        if (scoreEl && groupScore !== null) scoreEl.textContent = groupScore;
+      }
+    });
+
+    // 同步点名结果区分数（F02：所有位置的分数同步更新）
+    if (state.lastDraw) {
+      const drawScoreEl = app.querySelector('.draw-score');
+      if (drawScoreEl) drawScoreEl.textContent = (state.points[state.lastDraw] || 0) + ' 分';
+    }
+
+    // 刷新底栏
+    refreshBottomBar(app, ctx);
+  }
+
+  function refreshBottomBar(app, ctx) {
+    const bottomBar = app.querySelector('#bottom-bar');
+    if (!bottomBar) return;
+    const state = ctx.state;
+    const classData = ctx.classData;
+
+    let undoHtml = '';
+    if (state.undo) {
+      const undoTarget = state.undo.kind === 'student'
+        ? classData.students.find(s => s.id === state.undo.targetId)
+        : classData.groups.find(g => g.id === state.undo.targetId);
+      const undoName = undoTarget ? ((state.undo.kind==='student'?CA.roster.getDisplayName(undoTarget,classData,CA.roster.findDuplicateNames(classData).needCode):undoTarget.name) || undoTarget.id) : state.undo.targetId;
+      const undoDelta = state.undo.after - state.undo.before;
+      const undoDir = undoDelta > 0 ? '+' + undoDelta : String(undoDelta);
+      undoHtml = '<div class="bottom-undo">';
+      undoHtml += '<span class="bottom-undo-text">最近: ' + escapeHtml(undoName) + ' ' + undoDir+'　'+state.undo.before+' → '+state.undo.after + '</span>';
+      undoHtml += '<button class="bottom-undo-btn" data-action="undo" type="button">撤销</button>';
+      undoHtml += '</div>';
+    } else {
+      undoHtml = '<div class="bottom-idle">点击姓名加 1 分</div>';
+    }
+    const undoSection = bottomBar.querySelector('.bottom-undo, .bottom-idle');
+    if (undoSection) {
+      undoSection.outerHTML = undoHtml;
+    }
+    // 更新保存状态
+    const statusEl = bottomBar.querySelector('#bottom-status');
+    if (statusEl) {
+      statusEl.textContent = ctx.storageOk ? '已保存到本机' : '未保存，请重试或导出备份';
+    }
+  }
+
+  CA.ui = CA.ui || {};
+  CA.ui.home = {
+    render,
+    refreshScores,
+    refreshBottomBar,
+    escapeHtml,
+    handleAction
+  };
+})();
+
+;
+// src/ui/leave.js - 请假面板
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  let leaveDraft = null;
+
+  function open(ctx) { ctx.leaveDate=ctx.state.date;
+    const state = ctx.state;
+    const classData = ctx.classData;
+    const groups = CA.roster.buildGroups(classData);
+    const { needCode } = CA.roster.findDuplicateNames(classData);
+
+    // 复制 onLeave 到草稿
+    leaveDraft = new Set(state.onLeave || []);
+
+    const overlay = document.getElementById('panel-overlay');
+    const container = document.getElementById('panel-container');
+    if (!overlay || !container) return;
+
+    let html = '';
+    html += '<div class="panel leave-panel">';
+    html += '<div class="panel-header">';
+    html += '<span class="panel-title">今日请假 - ' + escapeHtml(state.date) + ' (' + leaveDraft.size + '人)</span>';
+    html += '<button class="panel-close" data-action="close-panel" type="button">×</button>';
+    html += '</div>';
+    html += '<div class="panel-body">';
+
+    groups.forEach(group => {
+      html += '<div class="leave-group">';
+      html += '<div class="leave-group-name">' + escapeHtml(group.name) + '</div>';
+      group.students.forEach(student => {
+        const checked = leaveDraft.has(student.id);
+        const displayName = CA.roster.getDisplayName(student, classData, needCode);
+        html += '<label class="leave-item' + (checked ? ' checked' : '') + '">';
+        html += '<input type="checkbox" data-leave-id="' + escapeHtml(student.id) + '"' + (checked ? ' checked' : '') + '>';
+        html += '<span class="leave-item-name">' + escapeHtml(displayName) + '</span>';
+        html += '</label>';
+      });
+      html += '</div>';
+    });
+
+    html += '</div>';
+    html += '<div class="panel-footer">';
+    html += '<button class="panel-btn cancel" data-action="close-panel" type="button">取消</button>';
+    html += '<button class="panel-btn save" data-action="save-leave" type="button">保存</button>';
+    html += '</div>';
+    html += '</div>';
+
+    container.innerHTML = html;
+    overlay.style.display = 'block';
+
+    // 绑定 checkbox 变化
+    container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', function() {
+        const id = this.dataset.leaveId;
+        if (this.checked) {
+          leaveDraft.add(id);
+        } else {
+          leaveDraft.delete(id);
+        }
+        const label = this.closest('.leave-item');
+        if (label) label.classList.toggle('checked', this.checked);
+        const title = container.querySelector('.panel-title');
+        if (title) {
+          title.textContent = '今日请假 - ' + escapeHtml(state.date) + ' (' + leaveDraft.size + '人)';
+        }
+      });
+    });
+
+    // 绑定面板内按钮（绑定到本次新建的面板元素，避免监听器累积）
+    const panelEl = container.querySelector('.panel');
+    if (panelEl) {
+      panelEl.addEventListener('click', function(e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        if (action === 'close-panel') {
+          close();
+        } else if (action === 'save-leave') {
+          saveLeave(ctx);
+        }
+      });
+    }
+
+    // Esc 关闭
+    document.addEventListener('keydown', escHandler);
+  }
+
+  function escHandler(e) {
+    if (e.key === 'Escape') {
+      close();
+    }
+  }
+
+  function close() {
+    const overlay = document.getElementById('panel-overlay');
+    const container = document.getElementById('panel-container');
+    if (overlay) overlay.style.display = 'none';
+    if (container) container.innerHTML = '';
+    document.removeEventListener('keydown', escHandler);
+    leaveDraft = null;
+  }
+
+  function saveLeave(ctx) {
+    const ids = Array.from(leaveDraft || []);
+    if(ctx.leaveDate!==CA.date.getLocalDate()){close();ctx.checkDate();return;}
+    if(ctx.dispatch({type:'LEAVE_BATCH',ids}).ok)close();
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  CA.ui.leave = { open, close };
+})();
+
+;
+// src/ui/draw.js - 点名动画
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  // 播放点名动画：先快后慢轮换 8 次，共约 1100ms，停在已保存结果
+  // namePool: 轮换展示的姓名池
+  // selectedId: 最终选中的学生 ID
+  // onComplete: 动画结束回调
+  function playDrawAnimation(app, namePool, selectedId, onComplete) {
+    const drawPanel = document.getElementById('draw-panel');
+    if (!drawPanel) { if (onComplete) onComplete(); return; }
+
+    // 减少动态效果偏好：直接显示结果，取消轮播
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion) {
+      if (onComplete) onComplete();
+      return;
+    }
+
+    const classData = window.__CLASS_DATA__;
+    const selected = classData.students.find(s => s.id === selectedId);
+    const selectedName = selected ? CA.roster.getDisplayName(selected,classData,CA.roster.findDuplicateNames(classData).needCode) : '';
+
+    // 锁定操作
+    if (app) app.dataset.locked = 'true';
+
+    // 创建动画覆盖层
+    let animEl = drawPanel.querySelector('.draw-anim');
+    if (!animEl) {
+      animEl = document.createElement('div');
+      animEl.className = 'draw-anim';
+      drawPanel.appendChild(animEl);
+    }
+
+    // 先快后慢的节奏：8 次轮换，总计约 1100ms
+    const intervals = [60, 70, 90, 110, 140, 170, 200, 240];
+    const pool = namePool && namePool.length > 0 ? namePool : [selectedName];
+
+    let count = 0;
+    let poolIdx = Math.floor(Math.random() * pool.length);
+
+    function tick() { if(!animEl.isConnected)return;
+      if (count >= intervals.length) {
+        // 动画结束：清除覆盖层，解锁操作
+        if (animEl.parentNode) animEl.parentNode.removeChild(animEl);
+        if (app) delete app.dataset.locked;
+        if (onComplete) onComplete();
+        return;
+      }
+      // 轮换显示姓名
+      if (count === intervals.length - 1) {
+        // 最后一次停在已保存结果
+        animEl.textContent = selectedName;
+      } else {
+        poolIdx = (poolIdx + 1) % pool.length;
+        const id = pool[poolIdx];
+        const s = classData.students.find(st => st.id === id);
+        animEl.textContent = s ? s.name : String(id);
+      }
+      const delay = intervals[count];
+      count++;
+      setTimeout(tick, delay);
+    }
+
+    tick();
+  }
+
+  CA.ui.draw = { playDrawAnimation };
+})();
+
+;
+// src/ui/schedule.js - 课表面板
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  let currentView = 'week';
+
+  function open(ctx) {
+    const classData = ctx.classData;
+    const overlay = document.getElementById('panel-overlay');
+    const container = document.getElementById('panel-container');
+    if (!overlay || !container) return;
+
+    currentView = 'week';
+    renderPanel(ctx);
+
+    overlay.style.display = 'block';
+
+    document.addEventListener('keydown', escHandler);
+  }
+
+  function escHandler(e) {
+    if (e.key === 'Escape') close();
+  }
+
+  function close() {
+    const overlay = document.getElementById('panel-overlay');
+    const container = document.getElementById('panel-container');
+    if (overlay) overlay.style.display = 'none';
+    if (container) container.innerHTML = '';
+    document.removeEventListener('keydown', escHandler);
+  }
+
+  function renderPanel(ctx) {
+    const classData = ctx.classData;
+    const container = document.getElementById('panel-container');
+    if (!container) return;
+
+    let html = '';
+    html += '<div class="panel schedule-panel">';
+    html += '<div class="panel-header">';
+    html += '<div class="panel-tabs">';
+    html += '<button class="panel-tab' + (currentView === 'week' ? ' active' : '') + '" data-action="tab-week" type="button">周课表</button>';
+    html += '<button class="panel-tab' + (currentView === 'schedule' ? ' active' : '') + '" data-action="tab-schedule" type="button">作息表</button>';
+    html += '</div>';
+    html += '<button class="panel-close" data-action="close-panel" type="button">×</button>';
+    html += '</div>';
+    html += '<div class="panel-body">';
+
+    if(!classData.periods.length)html+='<p>暂未录入</p>';else if (currentView === 'week') {
+      const rows = CA.schedule.buildWeekView(classData);
+      html += '<table class="schedule-table">';
+      html += '<thead><tr><th>节次</th><th>时间</th>';
+      ['周一', '周二', '周三', '周四', '周五'].forEach(d => {
+        html += '<th>' + d + '</th>';
+      });
+      html += '</tr></thead>';
+      html += '<tbody>';
+      rows.forEach(row => {
+        const now=new Date().toTimeString().slice(0,5);
+        html += now>=row.start&&now<row.end?'<tr style="background:#e6f2ff">':'<tr>';
+        html += '<td class="sch-label">' + escapeHtml(row.label) + '</td>';
+        html += '<td class="sch-time">' + row.start + '-' + row.end + '</td>';
+        row.cells.forEach(cell => {
+          const today = new Date().getDay();
+          const dayIdx = ['周一', '周二', '周三', '周四', '周五'].indexOf(cell.day);
+          const isToday = (dayIdx + 1) === today;
+          html += '<td class="sch-cell' + (isToday ? ' today' : '') + '">' + escapeHtml(cell.subject) + '</td>';
+        });
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      html += '</table>';
+    } else {
+      const rows = CA.schedule.buildScheduleView(classData);
+      html += '<table class="schedule-table schedule-table-single">';
+      html += '<thead><tr><th>节次</th><th>开始</th><th>结束</th></tr></thead>';
+      html += '<tbody>';
+      rows.forEach(row => {
+        const now=new Date().toTimeString().slice(0,5);
+        html += now>=row.start&&now<row.end?'<tr style="background:#e6f2ff">':'<tr>';
+        html += '<td class="sch-label">' + escapeHtml(row.label) + '</td>';
+        html += '<td class="sch-time">' + escapeHtml(row.start) + '</td>';
+        html += '<td class="sch-time">' + escapeHtml(row.end) + '</td>';
+        html += '</tr>';
+      });
+      html += '</tbody>';
+      html += '</table>';
+    }
+
+    html += '</div>';
+    html += '<div class="panel-footer">';
+    html += '<button class="panel-btn cancel" data-action="close-panel" type="button">关闭</button>';
+    html += '</div>';
+    html += '</div>';
+
+    container.innerHTML = html;
+
+    // 绑定到本次新建的面板元素，避免监听器累积
+    const panelEl = container.querySelector('.panel');
+    if (panelEl) {
+      panelEl.addEventListener('click', function(e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        if (action === 'close-panel') close();
+        else if (action === 'tab-week') { currentView = 'week'; renderPanel(ctx); }
+        else if (action === 'tab-schedule') { currentView = 'schedule'; renderPanel(ctx); }
+      });
+    }
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  CA.ui.schedule = { open, close };
+})();
+
+;
+// src/ui/backup.js - 备份面板
+(function() {
+  'use strict';
+
+  const CA = window.CA = window.CA || {};
+
+  function open(ctx) {
+    const overlay = document.getElementById('panel-overlay');
+    const container = document.getElementById('panel-container');
+    if (!overlay || !container) return;
+
+    let html = '';
+    html += '<div class="panel backup-panel">';
+    html += '<div class="panel-header">';
+    html += '<span class="panel-title">数据备份</span>';
+    html += '<button class="panel-close" data-action="close-panel" type="button">×</button>';
+    html += '</div>';
+    html += '<div class="panel-body">';
+
+    html += '<div class="backup-section">';
+    html += '<button class="backup-btn" data-action="export-backup" type="button">导出备份</button>';
+    html += '</div>';
+
+    html += '<div class="backup-section">';
+    html += '<div class="backup-section-title">恢复备份</div>';
+    html += '<input type="file" id="backup-file-input" accept=".json" style="display:none;">';
+    html += '<button class="backup-btn" data-action="import-backup" type="button">选择备份文件</button>';
+    html += '<div class="backup-preview" id="backup-preview"></div>';
+    html += '</div>';
+
+    html += '</div>';
+    html += '<div class="panel-footer">';
+    html += '<button class="panel-btn cancel" data-action="close-panel" type="button">关闭</button>';
+    html += '</div>';
+    html += '</div>';
+
+    container.innerHTML = html;
+    overlay.style.display = 'block';
+
+    document.addEventListener('keydown', escHandler);
+
+    // 绑定到本次新建的面板元素，避免监听器累积
+    const panelEl = container.querySelector('.panel');
+    if (panelEl) {
+      panelEl.addEventListener('click', function(e) {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        if (action === 'close-panel') close();
+        else if (action === 'export-backup') exportBackup(ctx);
+        else if (action === 'import-backup') {
+          document.getElementById('backup-file-input').click();
+        }
+      });
+    }
+
+    // 文件选择
+    const fileInput = document.getElementById('backup-file-input');
+    if (fileInput) {
+      fileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (!file) return;
+        const preview=document.getElementById('backup-preview');preview.replaceChildren();
+        const seq=fileInput.seq=(fileInput.seq||0)+1;
+        if(file.size>5242880){preview.textContent='备份超过 5MB';return}
+        const reader = new FileReader();
+        reader.onload = function(ev) {
+          const text = ev.target.result;
+          if(fileInput.isConnected&&fileInput.seq===seq)handleBackupFile(ctx, text);
+        };
+        reader.readAsText(file, 'UTF-8');
+      });
+    }
+  }
+
+  function escHandler(e) {
+    if (e.key === 'Escape') close();
+  }
+
+  function close() {
+    const overlay = document.getElementById('panel-overlay');
+    const container = document.getElementById('panel-container');
+    if (overlay) overlay.style.display = 'none';
+    if (container) container.innerHTML = '';
+    document.removeEventListener('keydown', escHandler);
+  }
+
+  function exportBackup(ctx) {
+    const json = CA.backup.exportBackup(ctx.state, ctx.classData);
+    const filename = CA.backup.getBackupFilename(ctx.state);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function handleBackupFile(ctx, text) {
+    const validation = CA.backup.validateBackup(text);
+    const previewEl = document.getElementById('backup-preview');
+    if (!validation.ok) {
+      if (previewEl) {
+        previewEl.innerHTML = '<div class="backup-error">校验失败: ' + escapeHtml(validation.error) + '</div>';
+      }
+      return;
+    }
+
+    const backupData = validation.data;
+    const preview = CA.backup.previewBackup(backupData, ctx.classData);
+
+    // 检查班级和学期匹配
+    if (backupData.state.classId !== ctx.classData.classId || backupData.state.termId !== ctx.classData.termId) {
+      if (previewEl) {
+        previewEl.innerHTML = '<div class="backup-error">班级或学期不匹配，无法恢复</div>';
+      }
+      return;
+    }
+
+    if (previewEl) {
+      let html = '<div class="backup-info">';
+      html += '<div>备份日期: ' + escapeHtml(preview.date) + '</div>';
+      html += '<div>在册人数: ' + preview.studentCount + '</div>';
+      html += '<div>同 ID 匹配: ' + preview.matched + '</div>';
+      html += '<div>新增: ' + preview.added + ' 人</div>';
+      html += '<div>移除: ' + preview.removed + ' 人</div>';
+      html += '</div>';
+      html += '<div class="backup-confirm">';
+      html += '<p>恢复将覆盖当前数据，确认恢复并覆盖？</p>';
+      html += '<button class="backup-btn confirm" data-action="confirm-restore" type="button">恢复并覆盖</button>';
+      html += '</div>';
+      previewEl.innerHTML = html;
+    }
+
+    // 绑定确认按钮
+    previewEl.querySelector('.confirm').addEventListener('click', function(e) {
+      const btn = e.target.closest('[data-action="confirm-restore"]');
+      if (!btn) return;
+      // 恢复
+      if(ctx.dispatch({type:'RESTORE',backupState:backupData.state}).ok)close();
+    });
+  }
+
+  function escapeHtml(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  CA.ui.backup = { open, close };
+})();
+
+;
+(()=>{
+'use strict';
+const CA=window.CA, app=document.getElementById('app'), data=window.__CLASS_DATA__;
+const by=id=>document.getElementById(id);
+const toast=document.createElement('div');
+toast.className='notice';toast.hidden=true;toast.setAttribute('role','status');document.body.append(toast);
+let timer;
+CA.notice=msg=>{toast.textContent=msg;toast.hidden=false;clearTimeout(timer);timer=setTimeout(()=>toast.hidden=true,3600)};
+const clock=()=>new Date().toTimeString().slice(0,5);
+function start(){
+  // 课表异常不阻止课堂操作
+  const hh=/^([01]\d|2[0-3]):[0-5]\d$/;
+  const periods=data.periods;
+  if(!Array.isArray(periods)||periods.some((p,i)=>!p||!hh.test(p.start)||!hh.test(p.end)||p.start>=p.end||i&&periods[i-1].end>p.start))data.periods=[];
+  data.week=Object.fromEntries([1,2,3,4,5].map(d=>[d,data.periods.map((_,i)=>typeof data.week?.[d]?.[i]==='string'?data.week[d][i]:'')]));
+  const check=CA.roster.validateClassData(data);
+  if(!check.ok){app.textContent='班级数据校验失败：'+check.errors.join('，');return}
+  const key=CA.storage.getStorageKey(data.classId,data.termId);
+  let raw=null,temp=false,corrupt=false,saved=false,loaded=null,accessible=true;
+  try{
+    raw=localStorage.getItem(key);
+    if(raw!==null){
+      const obj=JSON.parse(raw);
+      const check=CA.backup.validateBackup(JSON.stringify({format:'classroom-backup',version:1,state:obj}));
+      if(!check.ok||obj.classId!==data.classId||obj.termId!==data.termId)throw Error('invalid');
+      loaded=obj;
+    }
+  }catch(e){if(raw!==null)corrupt=true;else accessible=false}
+  const writable=accessible&&CA.storage.testStorage().ok;
+  let state=loaded?CA.state.reconcileRoster(loaded,data):CA.state.createInitialState(data);
+  if(state.date!==CA.date.getLocalDate())state=CA.date.rollDay(state,CA.date.getLocalDate()).state;
+  const ctx={classData:data,state,dispatch,checkDate:sync,storageOk:true};
+  function status(){
+    by('bottom-status').textContent=temp?'仅本次使用 · 未持久保存，请在关闭前导出':saved?'已保存到本机':loaded?'已载入本机记录':'本机暂无记录，可恢复备份或从零开始';
+  }
+  function render(){CA.ui.home.render(app,ctx);status()}
+  function modal(msg,options){
+    const dialog=document.createElement('dialog');dialog.className='recovery';
+    const p=document.createElement('p');p.textContent=msg;dialog.append(p);
+    dialog.oncancel=e=>e.preventDefault();
+    for(const [label,fn] of options){
+      const b=document.createElement('button');b.textContent=label;
+      b.onclick=()=>{dialog.close();dialog.remove();fn()};dialog.append(b)
+    }
+    document.body.append(dialog);dialog.showModal();
+  }
+  function closePanels(){for(const f of ['leave','backup','schedule'])CA.ui[f].close()}
+  function persist(result,cmd){
+    const next=result.state;
+    if(!temp){
+      try{
+        if(localStorage.getItem(key)!==raw){
+          modal('另一窗口已更改记录，已停止覆盖。',[['重新载入',()=>location.reload()],['取消本次操作',()=>{}]]);
+          return {ok:false}
+        }
+        if(!CA.storage.save(next).ok)throw Error('write');
+        raw=JSON.stringify(next);saved=true;
+      }catch(e){
+        modal('未保存。此前的记录没有改变。取消后可在数据备份中导出。',[
+          ['重试',()=>{if(next.date===CA.date.getLocalDate())persist(result,cmd);else sync()}],
+          ['取消本次操作',()=>{CA.score.resetDuplicateScore();by('bottom-status').textContent='未保存，请重新操作或导出备份'}]]);
+        return {ok:false}
+      }
+    }
+    const u=cmd.type==='UNDO'?ctx.state.undo:cmd.type==='SCORE'?next.undo:null;
+    ctx.state=next;
+    if(u){
+      CA.ui.home.refreshScores(app,ctx);status();
+      const target=app.querySelector(u.kind==='group'?'.group-card[data-group-id="'+u.targetId+'"] .group-score':'.student-row[data-student-id="'+u.targetId+'"] .student-score');
+      const delta=(u.after-u.before)*(cmd.type==='UNDO'?-1:1);
+      if(target&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+        target.animate([{opacity:.4,transform:'translateY(4px)'},{opacity:1,transform:'none'}],180);
+        const tag=document.createElement('span');tag.className='delta-float';tag.textContent=delta>0?'+1':'−1';
+        const pos=target.getBoundingClientRect();Object.assign(tag.style,{position:'fixed',left:pos.left+'px',top:(pos.top-11)+'px',color:delta>0?'#006949':'#b92741'});
+        document.body.append(tag);setTimeout(()=>tag.remove(),540)
+      }
+      if(cmd.type==='UNDO'){CA.score.resetDuplicateScore();CA.notice('已撤销')}
+    }else{
+      if(cmd.type==='LEAVE_BATCH'||cmd.type==='RESTORE'||cmd.type==='ROLL_DAY')closePanels();
+      render();
+      if(cmd.type==='RESTORE'){CA.score.resetDuplicateScore();CA.notice('已恢复备份')}
+      if(cmd.type==='DRAW'){
+        const ids=CA.draw.getCandidates(next,data).concat(result.selectedId);
+        const finish=()=>{by('draw-panel')?.querySelector('.draw-name')?.setAttribute('role','status');app.querySelector('.draw-btn')?.focus({preventScroll:true})};
+        if(ids.length>1)CA.ui.draw.playDrawAnimation(app,ids,result.selectedId,finish);else finish();
+      }
+    }
+    by('bottom-bar').setAttribute('aria-live','polite');
+    return result;
+  }
+  function dispatch(cmd){
+    if(cmd.type!=='ROLL_DAY'&&ctx.state.date!==CA.date.getLocalDate()){sync();return {ok:false}}
+    if(app.dataset.locked&&cmd.type!=='ROLL_DAY')return {ok:false};
+    const result=CA.state.dispatch(ctx.state,cmd,data);
+    return result.ok?persist(result,cmd):result
+  }
+  let minute=clock();
+  function sync(){
+    if(document.querySelector('dialog[open]'))return;
+    if(ctx.state.date!==CA.date.getLocalDate()){
+      delete app.dataset.locked;dispatch({type:'ROLL_DAY'});CA.notice('日期已切换，请假与点名已重置，未保存的草稿已取消');return
+    }
+    if(minute!==clock()){
+      minute=clock();
+      const tmp=document.createElement('div');CA.ui.home.render(tmp,ctx);
+      for(const q of ['.device-date','.today-panel']){
+        const old=app.querySelector(q),newNode=tmp.querySelector(q);
+        if(old&&newNode)old.replaceWith(newNode)
+      }
+    }
+  }
+  render();
+  if(corrupt||!writable){
+    const temporary=()=>{temp=true;status()};
+    function choose(){
+      const opts=[['仅本次使用',temporary]];
+      if(corrupt)opts.unshift(['导出原始记录',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([raw]));a.download='原始记录.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);choose()}]);
+      modal(corrupt?'原记录损坏，已保护原文。请先导出，再在临时模式恢复备份。':'无法在本机保存，请在离开前导出。',opts);
+    }
+    choose()
+  }
+  setInterval(sync,1000);window.addEventListener('focus',sync);document.addEventListener('visibilitychange',sync);
+  document.addEventListener('fullscreenchange',()=>app.querySelector('[data-action=toggle-fullscreen]').textContent=document.fullscreenElement?'退出全屏':'全屏');
+  let previous;
+  document.addEventListener('focusin',e=>{if(app.contains(e.target)&&!e.target.closest('.panel'))previous=e.target});
+  new MutationObserver(records=>{
+    if(!records.some(r=>r.target.id==='panel-container'))return;
+    const panel=app.querySelector('.panel');
+    if(panel){panel.role='dialog';panel.setAttribute('aria-modal','true');panel.querySelector('button')?.focus()}
+    else if(previous?.isConnected&&document.activeElement===document.body)previous.focus({preventScroll:true})
+  }).observe(app,{childList:true,subtree:true});
+  document.addEventListener('keydown',e=>{
+    if(e.target.matches('[role=button]')&&[' ','Enter'].includes(e.key)){e.preventDefault();e.target.click();return}
+    const panel=app.querySelector('.panel');
+    if(!panel||e.key!=='Tab')return;
+    const all=[...panel.querySelectorAll('input,button')].filter(b=>!b.disabled&&b.getClientRects().length);
+    const idx=all.indexOf(document.activeElement);
+    if(idx<0||(e.shiftKey?idx===0:idx===all.length-1)){e.preventDefault();all[e.shiftKey?all.length-1:0]?.focus()}
+  })
+}
+start()
+})();
+
+</script>
+</body>
+</html>

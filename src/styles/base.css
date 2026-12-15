@@ -1,0 +1,293 @@
+/* base.css - 基础变量与重置 */
+:root {
+  --page-bg: #F3F6F9;
+  --panel-bg: #FFFFFF;
+  --top-line: #051C2C;
+  --draw-panel: #051C2C;
+  --text-primary: #102440;
+  --text-secondary: #475E79;
+  --divider: #DAE3EA;
+  --btn-blue: #005BC5;
+  --group-btn: #0056C7;
+  --hover-add: #006949;
+  --hover-sub: #B92741;
+  --drawn-bg: #E6F2FF;
+  --easing: cubic-bezier(.22, 1, .36, 1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: Arial, "Microsoft YaHei", "PingFang SC", sans-serif;
+  font-size: 16px;
+  color: var(--text-primary);
+  background: var(--page-bg);
+  -webkit-font-smoothing: antialiased;
+  font-variant-numeric: tabular-nums;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+/* 焦点轮廓 */
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--btn-blue);
+  outline-offset: 2px;
+}
+
+/* 禁用样式 */
+button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 面板遮罩 */
+.panel-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(5, 28, 44, 0.3);
+  z-index: 100;
+}
+
+.panel-container {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 101;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.panel-container:not(:empty) {
+  pointer-events: auto;
+}
+
+.panel {
+  background: var(--panel-bg);
+  border: 1px solid var(--divider);
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+  width: 90%;
+  max-height: 85vh;
+}
+
+.schedule-panel {
+  max-width: 960px;
+}
+
+.panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.panel-title {
+  font-size: 18px;
+  font-weight: bold;
+  color: var(--text-primary);
+}
+
+.panel-close {
+  background: none;
+  border: none;
+  font-size: 24px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  line-height: 1;
+}
+
+.panel-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 24px;
+}
+
+.panel-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--divider);
+}
+
+.panel-btn {
+  padding: 10px 24px;
+  font-size: 16px;
+  border: 1px solid var(--divider);
+  background: var(--panel-bg);
+  cursor: pointer;
+  color: var(--text-primary);
+}
+
+.panel-btn.save {
+  background: var(--btn-blue);
+  color: #fff;
+  border-color: var(--btn-blue);
+}
+
+.panel-btn.cancel {
+  background: var(--panel-bg);
+}
+
+/* 请假面板 */
+.leave-group {
+  margin-bottom: 16px;
+}
+
+.leave-group-name {
+  font-size: 16px;
+  font-weight: bold;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--divider);
+}
+
+.leave-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 4px;
+  cursor: pointer;
+  font-size: 17px;
+}
+
+.leave-item input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+}
+
+.leave-item.checked {
+  color: var(--text-secondary);
+}
+
+/* 课表面板 */
+.panel-tabs {
+  display: flex;
+  gap: 0;
+}
+
+.panel-tab {
+  padding: 8px 20px;
+  font-size: 16px;
+  border: 1px solid var(--divider);
+  border-bottom: none;
+  background: var(--page-bg);
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.panel-tab.active {
+  background: var(--panel-bg);
+  color: var(--text-primary);
+  font-weight: bold;
+}
+
+.schedule-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+.schedule-table th,
+.schedule-table td {
+  border: 1px solid var(--divider);
+  padding: 8px 12px;
+  text-align: center;
+}
+
+.schedule-table th {
+  background: var(--page-bg);
+  font-weight: bold;
+  color: var(--text-secondary);
+}
+
+.schedule-table td.sch-label {
+  font-weight: bold;
+  color: var(--text-primary);
+}
+
+.schedule-table td.sch-cell.today {
+  background: var(--drawn-bg);
+  font-weight: bold;
+}
+
+/* 备份面板 */
+.backup-section {
+  margin-bottom: 20px;
+}
+
+.backup-section-title {
+  font-size: 16px;
+  font-weight: bold;
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+
+.backup-btn {
+  padding: 10px 20px;
+  font-size: 16px;
+  background: var(--btn-blue);
+  color: #fff;
+  border: none;
+  cursor: pointer;
+}
+
+.backup-btn.confirm {
+  background: var(--hover-sub);
+}
+
+.backup-info {
+  margin: 12px 0;
+  padding: 12px;
+  background: var(--page-bg);
+  font-size: 15px;
+  line-height: 1.8;
+}
+
+.backup-confirm {
+  margin-top: 12px;
+}
+
+.backup-confirm p {
+  margin-bottom: 8px;
+  color: var(--text-secondary);
+}
+
+.backup-error {
+  color: var(--hover-sub);
+  font-size: 15px;
+  padding: 8px;
+}
+
+/* 致命错误 */
+.fatal-error {
+  padding: 40px;
+  text-align: center;
+  color: var(--hover-sub);
+  font-size: 18px;
+}

@@ -1,0 +1,17 @@
+{
+  "name": "classroom-air-agent",
+  "version": "1.0.1",
+  "description": "班级管理平台 V1.0 - 离线课堂工具",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node tests/run-tests.mjs",
+    "test:e2e": "node tests/browser.cjs",
+    "test:static": "node tests/run-e2e.mjs",
+    "build:local": "node scripts/build.mjs --local",
+    "test:extra": "node tests/extra.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.62.1"
+  }
+}
